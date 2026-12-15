@@ -22,25 +22,45 @@
 
   <form class="panel barrido" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
     <div class="peligro"></div>
+    <div class="form__codigo">
+      <span class="form__codigo-etiqueta">Código del ticket</span>
+      @if (esEdicion) {
+        <span class="form__codigo-valor num">{{ codigo() ?? '…' }}</span>
+        <span class="form__ayuda">Lo asignó el sistema al registrarlo y no se puede cambiar. Úselo para buscar el ticket.</span>
+      } @else {
+        <span class="form__codigo-valor form__codigo-valor--auto">AUTOMÁTICO</span>
+        <span class="form__ayuda">El sistema asigna el siguiente código (TK-000001, TK-000002…) al guardar.</span>
+      }
+    </div>
     <div class="form__rejilla">
       <label class="campo">
-        <span class="campo__label">Código <b>*</b></span>
-        <input formControlName="codigo" placeholder="TK-0001" maxlength="7" (input)="aMayusculas('codigo')" [class.es-invalido]="invalido('codigo')" />
-        @if (invalido('codigo')) {
+        <span class="campo__label">Tipo de vehículo <b>*</b></span>
+        <select formControlName="tipoVehiculoId" [class.es-invalido]="invalido('tipoVehiculoId')">
+          <option [ngValue]="null" disabled>Seleccione…</option>
+          @for (tipo of tipos(); track tipo.id) {
+            <option [ngValue]="tipo.id">{{ tipo.nombre }} · {{ tipo.tarifaHora | currency: 'USD' }}/h{{ tipo.requierePlaca ? '' : ' · sin placa' }}</option>
+          }
+        </select>
+        @if (invalido('tipoVehiculoId')) {
           <small class="campo__error">
-            @if (form.controls.codigo.hasError('required')) { El código es obligatorio }
-            @else if (form.controls.codigo.hasError('pattern')) { Formato TK-0001 (TK- y 4 dígitos) }
-            @else { {{ form.controls.codigo.getError('server') }} }
+            @if (form.controls.tipoVehiculoId.hasError('required')) { Seleccione un tipo de vehículo }
+            @else { {{ form.controls.tipoVehiculoId.getError('server') }} }
           </small>
         }
       </label>
 
       <label class="campo">
-        <span class="campo__label">Placa <b>*</b></span>
-        <input formControlName="placa" placeholder="PBA-1234" maxlength="8" (input)="aMayusculas('placa')" [class.es-invalido]="invalido('placa')" />
+        <span class="campo__label">Placa @if (tipoElegido()?.requierePlaca !== false) { <b>*</b> }</span>
+        @if (tipoElegido()?.requierePlaca === false) {
+          <input formControlName="placa" placeholder="No aplica" />
+          <small class="form__ayuda">{{ tipoElegido()!.nombre }} no lleva placa: se identifica con el código del ticket.</small>
+        } @else {
+          <input formControlName="placa" placeholder="PBA-1234" maxlength="8" autocomplete="off" spellcheck="false"
+                 (input)="aMayusculas()" [class.es-invalido]="invalido('placa')" />
+        }
         @if (invalido('placa')) {
           <small class="campo__error">
-            @if (form.controls.placa.hasError('required')) { La placa es obligatoria }
+            @if (form.controls.placa.hasError('required')) { La placa es obligatoria para este tipo de vehículo }
             @else if (form.controls.placa.hasError('pattern')) { Formato AAA-1234 (3 letras, guion, 4 dígitos) }
             @else { {{ form.controls.placa.getError('server') }} }
           </small>
@@ -49,7 +69,7 @@
 
       <label class="campo">
         <span class="campo__label">Fecha y hora de ingreso <b>*</b></span>
-        <input type="datetime-local" formControlName="fechaIngreso" [class.es-invalido]="invalido('fechaIngreso')" />
+        <input type="datetime-local" formControlName="fechaIngreso" [max]="maxFecha" [class.es-invalido]="invalido('fechaIngreso')" />
         @if (invalido('fechaIngreso')) {
           <small class="campo__error">
             @if (form.controls.fechaIngreso.hasError('required')) { La fecha de ingreso es obligatoria }
@@ -61,7 +81,7 @@
 
       <label class="campo">
         <span class="campo__label">Horas (0 a 24) <b>*</b></span>
-        <input type="number" formControlName="horas" min="0" max="24" step="0.25" [class.es-invalido]="invalido('horas')" />
+        <input type="number" formControlName="horas" min="0" max="24" step="0.25" inputmode="decimal" [class.es-invalido]="invalido('horas')" />
         @if (invalido('horas')) {
           <small class="campo__error">
             @if (form.controls.horas.hasError('required')) { Las horas son obligatorias }
@@ -69,22 +89,6 @@
             @else if (form.controls.horas.hasError('max')) { No pueden superar 24 }
             @else if (form.controls.horas.hasError('pattern')) { Máximo 2 decimales }
             @else { {{ form.controls.horas.getError('server') }} }
-          </small>
-        }
-      </label>
-
-      <label class="campo">
-        <span class="campo__label">Tipo de vehículo <b>*</b></span>
-        <select formControlName="tipoVehiculoId" [class.es-invalido]="invalido('tipoVehiculoId')">
-          <option [ngValue]="null" disabled>Seleccione…</option>
-          @for (tipo of tipos(); track tipo.id) {
-            <option [ngValue]="tipo.id">{{ tipo.nombre }} · {{ tipo.tarifaHora | currency: 'USD' }}/h</option>
-          }
-        </select>
-        @if (invalido('tipoVehiculoId')) {
-          <small class="campo__error">
-            @if (form.controls.tipoVehiculoId.hasError('required')) { Seleccione un tipo de vehículo }
-            @else { {{ form.controls.tipoVehiculoId.getError('server') }} }
           </small>
         }
       </label>
@@ -130,7 +134,8 @@
       </div>
       <div class="estacionando__texto">
         <span class="jp">登録完了</span>
-        <h3 class="titulo-eva"><span class="titulo-eva__grande">{{ texto }}</span></h3>
+        <h3 class="titulo-eva"><span class="titulo-eva__grande">{{ texto.titulo }}</span></h3>
+        <p class="estacionando__detalle">{{ texto.detalle }}</p>
       </div>
     </div>
   </div>

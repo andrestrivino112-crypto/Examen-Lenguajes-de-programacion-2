@@ -1,13 +1,13 @@
 @if (auth.autenticado()) {
   <header class="topbar">
     <a class="topbar__marca" routerLink="/tickets" aria-label="Ir al tablero de tickets">
-      <span class="topbar__hex">P</span>
+      <app-logo [tamano]="46" />
       <span class="topbar__textos">
         <span class="topbar__nombre">PARQUEADERO</span>
-        <span class="topbar__sub">Sistema de control vehicular</span>
+        <span class="topbar__sub">Control de tickets <span class="jp-inline">駐車場</span></span>
       </span>
-      <span class="jp">駐車場管理システム</span>
     </a>
+    <app-buscar-codigo class="topbar__buscar" />
     <div class="topbar__derecha">
       <span class="topbar__reloj num">{{ ahora() | date: 'HH:mm:ss' }}</span>
       <div class="topbar__usuario">
@@ -16,6 +16,7 @@
           <span class="tag__punto"></span>{{ auth.rol() }}
         </span>
       </div>
+      <app-tema-boton />
       <button class="btn btn--chico btn--rojo" type="button" (click)="auth.logout()">Salir</button>
     </div>
   </header>
@@ -24,6 +25,8 @@
     <app-auto class="carretera__auto-2" color="var(--purple)" [ancho]="64" />
     <app-auto class="carretera__auto-3" color="var(--green)" [ancho]="60" />
   </div>
+} @else {
+  <app-tema-boton class="tema-flotante" />
 }
 <main>
   <router-outlet />

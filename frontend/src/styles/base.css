@@ -1,3 +1,6 @@
+/* ================= TEMAS =================
+   Todo color sale de estas variables: el modo claro solo cambia los valores.
+   --on-accent es el color del texto encima de un fondo de acento (botón sólido, etiqueta de grupo...). */
 :root {
   /* fondo */
   --bg: #07050b;
@@ -8,25 +11,65 @@
   /* colores cálidos (HUD) */
   --orange: #ff7a1a;
   --amber: #ffb627;
-  --red: #ff2e3b;
+  --red: #ff4651;
   /* acentos */
   --green: #6dff4a;
-  --purple: #a35cff;
-  --blue: #2fb8ff;
-  /* texto */
-  --text: #f6ecdf;
-  --muted: #b6a08a;
-  --dim: #7b6a8c;
+  --purple: #b57aff;
+  --blue: #3fc0ff;
+  /* texto (más contraste que antes para que se lea mejor) */
+  --text: #fbf3e8;
+  --muted: #d4c0a8;
+  --dim: #a896bd;
+  --on-accent: #0b0712;
+  /* superficies */
+  --input-bg: #0b0712;
+  --topbar-bg: rgba(7, 5, 11, 0.93);
+  --road: #0b0812;
+  --overlay: rgba(4, 2, 8, 0.86);
+  --scan: rgba(255, 255, 255, 0.022);
+  --glow: 0.25;
 
-  /* Matisse EB es la tipografía original de Evangelion (comercial).
-     Si está instalada en el equipo se usa; si no, Shippori Mincho B1 ExtraBold (libre, incluida). */
+  /* Títulos: Matisse EB es la tipografía original de Evangelion (comercial); si está instalada se usa,
+     si no, Shippori Mincho B1 ExtraBold (libre, incluida). Solo se usa en títulos grandes. */
   --font-titulo: 'Matisse EB', 'Matisse Pro EB', 'Shippori Mincho B1', 'Noto Serif JP', serif;
-  --font-hud: 'Share Tech Mono', ui-monospace, monospace;
+  /* Texto de la interfaz: IBM Plex Sans, muy legible en tamaños chicos */
+  --font-ui: 'IBM Plex Sans', system-ui, sans-serif;
+  /* Códigos, placas y números: IBM Plex Mono (0 y O, 1 e I se distinguen) */
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   color-scheme: dark;
-  font-family: var(--font-hud);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.45;
   color: var(--text);
   background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* modo claro: papel cálido, acentos más oscuros para que el texto tenga contraste AA */
+:root[data-tema='claro'] {
+  --bg: #f3eee6;
+  --panel: #fffdf9;
+  --panel-2: #fbf6ee;
+  --line: #dccfbd;
+  --line-strong: #b3a085;
+  --orange: #b34700;
+  --amber: #8a5a00;
+  --red: #c4161f;
+  --green: #17732a;
+  --purple: #7438c9;
+  --blue: #0a6bb0;
+  --text: #1d1522;
+  --muted: #54463a;
+  --dim: #6c5f75;
+  --on-accent: #ffffff;
+  --input-bg: #ffffff;
+  --topbar-bg: rgba(255, 253, 249, 0.95);
+  --road: #e7dfd3;
+  --overlay: rgba(45, 33, 28, 0.55);
+  --scan: transparent;
+  --glow: 0;
+  color-scheme: light;
 }
 
 *, *::before, *::after {
@@ -44,21 +87,28 @@ body {
     radial-gradient(ellipse at 20% -10%, rgba(163, 92, 255, 0.14), transparent 55%),
     radial-gradient(ellipse at 100% 110%, rgba(255, 122, 26, 0.10), transparent 50%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 L56 16 L56 48 L28 64 L0 48 L0 16 Z M28 64 L28 97' fill='none' stroke='%233a2752' stroke-opacity='0.35'/%3E%3C/svg%3E");
+  transition: background-color 0.25s, color 0.25s;
+}
+:root[data-tema='claro'] body {
+  background-image:
+    radial-gradient(ellipse at 20% -10%, rgba(116, 56, 201, 0.07), transparent 55%),
+    radial-gradient(ellipse at 100% 110%, rgba(179, 71, 0, 0.07), transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 L56 16 L56 48 L28 64 L0 48 L0 16 Z M28 64 L28 97' fill='none' stroke='%23b3a085' stroke-opacity='0.25'/%3E%3C/svg%3E");
 }
 
-/* líneas de barrido de monitor */
+/* líneas de barrido de monitor (solo en modo oscuro) */
 body::after {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+  background: repeating-linear-gradient(to bottom, var(--scan) 0 1px, transparent 1px 3px);
   z-index: 100;
 }
 
 h1, h2, h3 { margin: 0; font-weight: 800; }
 a { color: inherit; }
-::selection { background: var(--orange); color: #000; }
+::selection { background: var(--orange); color: var(--on-accent); }
 
 :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 
@@ -66,21 +116,42 @@ a { color: inherit; }
 .titulo-eva {
   font-family: var(--font-titulo);
   font-weight: 800;
-  line-height: 0.92;
-  letter-spacing: -0.035em;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
   color: var(--text);
   display: inline-flex;
   flex-direction: column;
-  text-shadow: 0 0 18px rgba(255, 122, 26, 0.25);
+  text-shadow: 0 0 18px rgba(255, 122, 26, var(--glow));
 }
-.titulo-eva__grande { font-size: 2.6rem; transform: scaleX(0.88); transform-origin: left; }
-.titulo-eva__chico { font-size: 1.15rem; color: var(--orange); letter-spacing: 0.02em; transform: scaleX(0.9); transform-origin: left; }
-.jp { font-family: var(--font-titulo); color: var(--dim); font-size: 0.8rem; letter-spacing: 0.25em; }
+.titulo-eva__grande { font-size: 2.7rem; transform: scaleX(0.92); transform-origin: left; }
+.titulo-eva__chico {
+  margin-top: 0.3rem;
+  font-family: var(--font-ui); font-weight: 600; font-size: 0.95rem; letter-spacing: 0.08em;
+  color: var(--orange); text-shadow: none;
+}
+.jp { font-family: var(--font-titulo); color: var(--dim); font-size: 0.85rem; letter-spacing: 0.2em; }
+.jp-inline { font-family: var(--font-titulo); letter-spacing: 0.1em; color: var(--dim); margin-left: 0.3rem; }
 
-.hud { font-family: var(--font-hud); text-transform: uppercase; letter-spacing: 0.12em; }
+.hud { text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
 .muted { color: var(--muted); }
-.small { font-size: 0.78rem; }
-.num { font-variant-numeric: tabular-nums; }
+.small { font-size: 0.875rem; }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- logo ---------- */
+.logo { display: inline-block; flex: none; line-height: 0; }
+.logo svg { width: 100%; height: auto; overflow: visible; }
+.logo__marco { fill: none; stroke: var(--orange); stroke-width: 3; transition: stroke 0.2s; }
+.logo__fondo { fill: var(--orange); }
+.logo__corte { fill: var(--purple); opacity: 0.9; }
+.logo__cinta { opacity: 0.9; }
+.logo__franja { fill: var(--on-accent); }
+.logo__p { fill: var(--on-accent); }
+.logo__pluma { fill: var(--green); stroke: var(--on-accent); stroke-width: 1; }
+.logo__led { fill: var(--green); }
+.logo--animado .logo__led { animation: led 1.4s steps(2) infinite; }
+.logo--animado .logo__pluma { transform-origin: 40px 48.5px; animation: pluma-logo 4s ease-in-out infinite; }
+a:hover .logo--animado .logo__marco { stroke: var(--green); }
+@keyframes pluma-logo { 0%, 70%, 100% { transform: rotate(0); } 80%, 90% { transform: rotate(-28deg); } }
 
 /* ---------- barra superior ---------- */
 .topbar {
@@ -91,31 +162,48 @@ a { color: inherit; }
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.6rem 1.5rem;
-  background: rgba(7, 5, 11, 0.92);
+  padding: 0.55rem 1.5rem;
+  background: var(--topbar-bg);
   border-bottom: 2px solid var(--orange);
   backdrop-filter: blur(4px);
 }
-.topbar__marca { display: flex; align-items: center; gap: 0.9rem; text-decoration: none; }
-.topbar__hex {
-  display: grid; place-items: center; width: 44px; height: 50px;
-  background: var(--orange); color: #000;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  font-family: var(--font-titulo); font-weight: 800; font-size: 1.5rem;
+.topbar__marca { display: flex; align-items: center; gap: 0.8rem; text-decoration: none; }
+.topbar__textos { display: flex; flex-direction: column; gap: 0.15rem; }
+.topbar__nombre { font-family: var(--font-titulo); font-weight: 800; font-size: 1.55rem; letter-spacing: -0.01em; line-height: 1; }
+.topbar__sub { font-size: 0.78rem; font-weight: 600; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+.topbar__buscar { flex: 0 1 420px; }
+.topbar__derecha { display: flex; align-items: center; gap: 0.9rem; }
+.topbar__reloj { color: var(--amber); font-size: 1.05rem; font-weight: 600; }
+.topbar__usuario { display: flex; flex-direction: column; align-items: flex-end; gap: 0.15rem; line-height: 1.15; font-weight: 600; }
+
+/* búsqueda rápida por código */
+.buscar-codigo { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; }
+.buscar-codigo__label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.buscar-codigo .input { padding: 0.4rem 0.6rem; font-family: var(--font-mono); font-size: 0.95rem; text-transform: uppercase; }
+.buscar-codigo .input.es-invalido { border-color: var(--red); border-left-color: var(--red); }
+.buscar-codigo__error {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 30;
+  padding: 0.4rem 0.6rem; font-size: 0.85rem; font-weight: 500;
+  background: var(--panel); color: var(--red); border: 1px solid var(--red);
 }
-.topbar__textos { display: flex; flex-direction: column; }
-.topbar__nombre { font-family: var(--font-titulo); font-weight: 800; font-size: 1.45rem; letter-spacing: -0.02em; line-height: 1; }
-.topbar__sub { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase; }
-.topbar__derecha { display: flex; align-items: center; gap: 1rem; }
-.topbar__reloj { color: var(--amber); font-size: 1.05rem; letter-spacing: 0.1em; }
-.topbar__usuario { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+
+/* botón de tema */
+.tema-boton svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.tema-boton svg rect, .tema-boton svg polygon { fill: currentColor; }
+.tema-flotante { position: fixed; top: 0.9rem; right: 0.9rem; z-index: 30; }
 
 main { position: relative; }
 
+@media (max-width: 1180px) {
+  .topbar { flex-wrap: wrap; }
+  .topbar__buscar { order: 3; flex: 1 1 100%; }
+}
 @media (max-width: 720px) {
-  .topbar { flex-wrap: wrap; padding: 0.6rem 1rem; }
-  .topbar__reloj, .jp { display: none; }
-  .titulo-eva__grande { font-size: 2rem; }
+  .topbar { padding: 0.6rem 1rem; }
+  .topbar__reloj, .jp, .jp-inline, .buscar-codigo__label { display: none; }
+  .buscar-codigo { grid-template-columns: 1fr auto; }
+  .titulo-eva__grande { font-size: 2.05rem; }
+  .tema-boton span { display: none; }
 }
 
 /* subtítulo japonés encima de los títulos de página */

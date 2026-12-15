@@ -2,12 +2,15 @@
   <form class="panel login__caja barrido" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
     <div class="peligro"></div>
     <div class="login__cuerpo">
-      <div>
-        <span class="jp">認証 · ACCESO AL SISTEMA</span>
-        <h1 class="titulo-eva">
-          <span class="titulo-eva__grande">PARQUEADERO</span>
-          <span class="titulo-eva__chico">CONTROL DE TICKETS</span>
-        </h1>
+      <div class="login__marca">
+        <app-logo [tamano]="68" />
+        <div>
+          <span class="jp">認証 · ACCESO AL SISTEMA</span>
+          <h1 class="titulo-eva">
+            <span class="titulo-eva__grande">PARQUEADERO</span>
+            <span class="titulo-eva__chico">CONTROL DE TICKETS</span>
+          </h1>
+        </div>
       </div>
 
       <div class="login__escena" aria-hidden="true">
@@ -25,23 +28,31 @@
       @if (error(); as e) {
         <div class="alerta alerta--peligro">
           <div class="alerta__codigo">{{ e.status || 'ERR' }}</div>
-          <div class="alerta__texto"><small>Acceso denegado</small>{{ e.mensaje }}</div>
+          <div class="alerta__texto"><small>{{ e.status === 429 ? 'Acceso bloqueado temporalmente' : 'Acceso denegado' }}</small>{{ e.mensaje }}</div>
         </div>
       }
 
       <label class="campo">
         <span class="campo__label">Usuario <b>*</b></span>
-        <input formControlName="username" autocomplete="username" [class.es-invalido]="form.controls.username.touched && form.controls.username.invalid" />
-        @if (form.controls.username.touched && form.controls.username.hasError('required')) {
-          <small class="campo__error">El usuario es obligatorio</small>
+        <input formControlName="username" autocomplete="username" maxlength="50" autocapitalize="off" spellcheck="false"
+               [class.es-invalido]="form.controls.username.touched && form.controls.username.invalid" />
+        @if (form.controls.username.touched && form.controls.username.invalid) {
+          <small class="campo__error">
+            @if (form.controls.username.hasError('required')) { El usuario es obligatorio }
+            @else if (form.controls.username.hasError('pattern')) { El usuario no lleva espacios }
+            @else { Máximo 50 caracteres }
+          </small>
         }
       </label>
 
       <label class="campo">
         <span class="campo__label">Contraseña <b>*</b></span>
-        <input type="password" formControlName="password" autocomplete="current-password" [class.es-invalido]="form.controls.password.touched && form.controls.password.invalid" />
-        @if (form.controls.password.touched && form.controls.password.hasError('required')) {
-          <small class="campo__error">La contraseña es obligatoria</small>
+        <input type="password" formControlName="password" autocomplete="current-password" maxlength="72"
+               [class.es-invalido]="form.controls.password.touched && form.controls.password.invalid" />
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <small class="campo__error">
+            @if (form.controls.password.hasError('required')) { La contraseña es obligatoria } @else { Máximo 72 caracteres }
+          </small>
         }
       </label>
 

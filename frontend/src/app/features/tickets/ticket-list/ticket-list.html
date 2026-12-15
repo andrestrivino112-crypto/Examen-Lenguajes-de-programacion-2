@@ -66,8 +66,8 @@
 
       <div class="filtros__cuerpo">
         <div class="filtros__seccion filtros__busqueda">
-          <label class="campo__label" for="buscar">Buscar placa o código</label>
-          <input id="buscar" class="input" placeholder="PBA-1234 · TK-0001" autocomplete="off"
+          <label class="campo__label" for="buscar">Buscar por código o placa</label>
+          <input id="buscar" class="input" placeholder="Código o placa" autocomplete="off" maxlength="20"
                  [value]="filtros().texto" (input)="cambiar('texto', texto($event))" />
           @if (filtros().texto) {
             <button class="filtros__limpiar-texto" type="button" aria-label="Borrar búsqueda" (click)="cambiar('texto', '')">✕</button>
@@ -109,7 +109,7 @@
         </div>
 
         <label class="filtros__seccion campo">
-          <span class="campo__label">Provincia (letra inicial de placa)</span>
+          <span class="campo__label">Provincia (letra inicial de la placa)</span>
           <select (change)="cambiar('provincia', texto($event))">
             <option value="" [selected]="filtros().provincia === ''">Todas</option>
             @for (p of provincias(); track p.letra) {
@@ -209,11 +209,15 @@
                 @for (t of visibles(g); track t.id; let i = $index) {
                   <article class="tarjeta" [class.tarjeta--abierto]="t.estado === 'ABIERTO'" [style.--i]="i % 12">
                     <div class="tarjeta__arriba">
-                      <span class="tarjeta__codigo">{{ t.codigo }}</span>
+                      <span class="tarjeta__codigo num" title="Código del ticket (automático)">{{ t.codigo }}</span>
                       <span class="tarjeta__estado"><span class="tarjeta__led"></span>{{ t.estado }}</span>
                     </div>
                     <div class="tarjeta__placa-fila">
-                      <span class="placa" [attr.data-provincia]="provincia(t.placa)">{{ t.placa }}</span>
+                      @if (t.placa) {
+                        <span class="placa" [attr.data-provincia]="provincia(t.placa)">{{ t.placa }}</span>
+                      } @else {
+                        <span class="placa placa--sin" data-provincia="Sin placa">{{ t.tipoVehiculoNombre }}</span>
+                      }
                     </div>
                     <div class="tarjeta__datos">
                       <div class="tarjeta__dato"><span>Ingreso</span><b>{{ t.fechaIngreso | date: 'dd/MM HH:mm' }}</b></div>
@@ -254,7 +258,7 @@
         <span class="jp">削除 · CONFIRMACIÓN</span>
         <h3 id="titulo-eliminar" class="modal__titulo">¿ELIMINAR TICKET?</h3>
         <div class="tarjeta__placa-fila" style="padding: 0">
-          <span class="placa" [attr.data-provincia]="provincia(t.placa)" style="--c: var(--red)">{{ t.placa }}</span>
+          <span class="placa" [class.placa--sin]="!t.placa" [attr.data-provincia]="provincia(t.placa)" style="--c: var(--red)">{{ t.placa ?? t.tipoVehiculoNombre }}</span>
           <span class="muted">{{ t.codigo }} · {{ t.tipoVehiculoNombre }}</span>
         </div>
         <p class="muted small" style="margin: 0">

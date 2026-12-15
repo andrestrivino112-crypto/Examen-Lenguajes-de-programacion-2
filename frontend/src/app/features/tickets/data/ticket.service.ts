@@ -18,6 +18,11 @@ export class TicketService {
     return this.http.get<Ticket>(`${this.url}/${id}`);
   }
 
+  /** Búsqueda por el código automático. El código ya viene normalizado (TK-000123). */
+  buscarPorCodigo(codigo: string): Observable<Ticket> {
+    return this.http.get<Ticket>(`${this.url}/codigo/${encodeURIComponent(codigo)}`);
+  }
+
   crear(datos: TicketRequest): Observable<Ticket> {
     return this.http.post<Ticket>(this.url, datos);
   }

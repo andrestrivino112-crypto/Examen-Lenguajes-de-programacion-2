@@ -17,6 +17,7 @@ import {
   contarActivos,
   filtrar,
   haceDias,
+  letraProvincia,
   ordenar,
   provinciaDe,
 } from '../data/ticket-filtros';
@@ -101,9 +102,12 @@ export class TicketList implements OnInit {
   /** Solo las provincias que aparecen en las placas registradas. */
   protected readonly provincias = computed(() => {
     const c: Record<string, number> = {};
-    for (const t of this.tickets()) c[t.placa.charAt(0)] = (c[t.placa.charAt(0)] ?? 0) + 1;
+    for (const t of this.tickets()) {
+      const letra = letraProvincia(t.placa);
+      c[letra] = (c[letra] ?? 0) + 1;
+    }
     return Object.entries(c)
-      .map(([letra, n]) => ({ letra, nombre: PROVINCIAS[letra] ?? 'Otra', n }))
+      .map(([letra, n]) => ({ letra, nombre: letra === '-' ? 'Sin placa (bicicletas)' : (PROVINCIAS[letra] ?? 'Otra'), n }))
       .sort((a, b) => a.nombre.localeCompare(b.nombre));
   });
 
@@ -117,7 +121,7 @@ export class TicketList implements OnInit {
       const tipo = this.tipos().find((t) => t.id === id);
       e.push({ texto: tipo?.nombre ?? `Tipo ${id}`, color: colorTipo(id, this.tipos()), quitar: () => this.alternarTipo(id) });
     }
-    if (f.provincia) e.push({ texto: PROVINCIAS[f.provincia] ?? f.provincia, color: 'var(--purple)', quitar: () => this.cambiar('provincia', '') });
+    if (f.provincia) e.push({ texto: f.provincia === '-' ? 'Sin placa' : (PROVINCIAS[f.provincia] ?? f.provincia), color: 'var(--purple)', quitar: () => this.cambiar('provincia', '') });
     if (f.desde || f.hasta) e.push({ texto: `${f.desde || '…'} → ${f.hasta || '…'}`, color: 'var(--amber)', quitar: () => this.cambiarVarios({ desde: '', hasta: '' }) });
     if (f.horasMin !== null || f.horasMax !== null) e.push({ texto: `${f.horasMin ?? 0}–${f.horasMax ?? 24} h`, color: 'var(--blue)', quitar: () => this.cambiarVarios({ horasMin: null, horasMax: null }) });
     if (f.valorMin !== null || f.valorMax !== null) e.push({ texto: `$${f.valorMin ?? 0}–${f.valorMax ?? '∞'}`, color: 'var(--amber)', quitar: () => this.cambiarVarios({ valorMin: null, valorMax: null }) });
@@ -207,7 +211,7 @@ export class TicketList implements OnInit {
     return colorTipo(id, this.tipos());
   }
 
-  provincia(placa: string): string {
+  provincia(placa: string | null): string {
     return provinciaDe(placa);
   }
 
@@ -224,7 +228,7 @@ export class TicketList implements OnInit {
     this.eliminando.set(true);
     this.ticketService.eliminar(t.id).subscribe({
       next: () => {
-        this.exito.set(`Ticket ${t.codigo} (placa ${t.placa}) eliminado.`);
+        this.exito.set(`Ticket ${t.codigo} (${t.placa ? 'placa ' + t.placa : t.tipoVehiculoNombre.toLowerCase() + ' sin placa'}) eliminado.`);
         this.tickets.update((lista) => lista.filter((x) => x.id !== t.id));
         this.cerrarModal();
       },

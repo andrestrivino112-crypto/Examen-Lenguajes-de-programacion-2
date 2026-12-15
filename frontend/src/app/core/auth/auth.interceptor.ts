@@ -10,7 +10,8 @@ import { AuthService } from './auth.service';
  */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
-  const esApi = req.url.startsWith(API_URL);
+  // El token solo viaja al backend propio (nunca a otra URL, aunque empiece parecido)
+  const esApi = req.url.startsWith(API_URL + '/');
   const esLogin = req.url.endsWith('/auth/login');
   const token = esApi && !esLogin ? auth.token() : null;
 

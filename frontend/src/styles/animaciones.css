@@ -3,7 +3,7 @@
 /* carretera bajo la barra superior: carriles en movimiento y autos que pasan */
 .carretera {
   position: relative; height: 38px; overflow: hidden;
-  background: #0a0710;
+  background: var(--road);
   border-bottom: 1px solid var(--line);
 }
 .carretera::before {

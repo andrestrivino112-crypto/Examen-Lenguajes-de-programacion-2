@@ -1,7 +1,7 @@
 import { CurrencyPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
   FormBuilder,
@@ -28,6 +28,8 @@ function ahoraLocal(): string {
   return d.toISOString().slice(0, 16);
 }
 
+const VALIDADORES_PLACA = [Validators.required, Validators.pattern(/^[A-Z]{3}-\d{4}$/)];
+
 @Component({
   selector: 'app-ticket-form',
   imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, Auto],
@@ -38,32 +40,42 @@ export class TicketForm implements OnInit {
   private readonly router = inject(Router);
   private readonly ticketService = inject(TicketService);
   private readonly tipoService = inject(TipoVehiculoService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  /** Viene de la ruta /tickets/:id/editar (withComponentInputBinding). */
+  /** Viene de la ruta /tickets/:id/editar (withComponentInputBinding). El guard ya validó que es numérico. */
   readonly id = input<string>();
 
   protected readonly tipos = signal<TipoVehiculo[]>([]);
   protected readonly guardando = signal(false);
   protected readonly errorGeneral = signal<{ status: number; mensaje: string } | null>(null);
+  /** Código del ticket que se edita (lo generó el sistema; no se puede cambiar). */
+  protected readonly codigo = signal<string | null>(null);
   /** Texto de la animación "estacionando" que se muestra al guardar con éxito. */
-  protected readonly guardado = signal<string | null>(null);
+  protected readonly guardado = signal<{ titulo: string; detalle: string } | null>(null);
   protected readonly estados: EstadoTicket[] = ['ABIERTO', 'CERRADO'];
+  /** El selector de fecha no ofrece fechas futuras. */
+  protected readonly maxFecha = ahoraLocal();
 
   protected readonly form = this.fb.group({
-    codigo: ['', [Validators.required, Validators.pattern(/^TK-\d{4}$/)]],
-    placa: ['', [Validators.required, Validators.pattern(/^[A-Z]{3}-\d{4}$/)]],
+    tipoVehiculoId: [null as number | null, Validators.required],
+    placa: ['', VALIDADORES_PLACA],
     fechaIngreso: [ahoraLocal(), [Validators.required, noFutura]],
     horas: [0 as number | null, [Validators.required, Validators.min(0), Validators.max(24), Validators.pattern(/^\d{1,2}(\.\d{1,2})?$/)]],
     estado: ['ABIERTO' as EstadoTicket, Validators.required],
-    tipoVehiculoId: [null as number | null, Validators.required],
+  });
+
+  private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+
+  /** Tipo de vehículo elegido en el select. */
+  protected readonly tipoElegido = computed(() => {
+    const id = Number(this.valores().tipoVehiculoId);
+    return this.tipos().find((t) => t.id === id) ?? null;
   });
 
   /** Vista previa del valor a pagar: horas × tarifa del tipo elegido. */
-  private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.value });
   protected readonly valorEstimado = computed(() => {
-    const v = this.valores();
-    const tipo = this.tipos().find((t) => t.id === Number(v.tipoVehiculoId));
-    const horas = Number(v.horas);
+    const tipo = this.tipoElegido();
+    const horas = Number(this.valores().horas);
     return tipo && !Number.isNaN(horas) ? horas * tipo.tarifaHora : null;
   });
 
@@ -72,31 +84,58 @@ export class TicketForm implements OnInit {
   }
 
   ngOnInit(): void {
+    // La placa se pide solo si el tipo de vehículo la lleva (una bicicleta no tiene placa)
+    this.form.controls.tipoVehiculoId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.ajustarPlaca());
+
     this.tipoService.listar().subscribe({
-      next: (lista) => this.tipos.set(lista),
+      next: (lista) => {
+        this.tipos.set(lista);
+        this.ajustarPlaca();
+      },
       error: (err) => this.errorGeneral.set({ status: err.status, mensaje: mensajeDeError(err) }),
     });
 
     if (this.esEdicion) {
       this.ticketService.buscarPorId(Number(this.id())).subscribe({
-        next: (t) =>
+        next: (t) => {
+          this.codigo.set(t.codigo);
           this.form.setValue({
-            codigo: t.codigo,
-            placa: t.placa,
+            tipoVehiculoId: t.tipoVehiculoId,
+            placa: t.placa ?? '',
             fechaIngreso: t.fechaIngreso.slice(0, 16),
             horas: t.horas,
             estado: t.estado,
-            tipoVehiculoId: t.tipoVehiculoId,
-          }),
+          });
+          this.ajustarPlaca();
+        },
         error: (err) => this.errorGeneral.set({ status: err.status, mensaje: mensajeDeError(err) }),
       });
     }
   }
 
-  /** La placa se escribe siempre en mayúsculas. */
-  aMayusculas(campo: 'placa' | 'codigo'): void {
-    const c = this.form.controls[campo];
-    const v = (c.value ?? '').toUpperCase();
+  /** Habilita y exige la placa, o la vacía y deshabilita, según el tipo elegido. */
+  private ajustarPlaca(): void {
+    const placa = this.form.controls.placa;
+    // se lee el control (no la señal derivada): este método corre antes de que el formulario emita su valor
+    const idTipo = Number(this.form.controls.tipoVehiculoId.value);
+    const tipo = this.tipos().find((t) => t.id === idTipo);
+    if (tipo && !tipo.requierePlaca) {
+      placa.setValue('', { emitEvent: false });
+      placa.clearValidators();
+      placa.disable({ emitEvent: false });
+    } else {
+      placa.setValidators(VALIDADORES_PLACA);
+      placa.enable({ emitEvent: false });
+    }
+    placa.updateValueAndValidity();
+  }
+
+  /** La placa se escribe siempre en mayúsculas y sin espacios. */
+  aMayusculas(): void {
+    const c = this.form.controls.placa;
+    const v = (c.value ?? '').toUpperCase().replace(/\s+/g, '');
     if (v !== c.value) c.setValue(v);
   }
 
@@ -107,7 +146,7 @@ export class TicketForm implements OnInit {
   }
 
   guardar(): void {
-    if (this.form.invalid) {
+    if (this.form.invalid || this.guardando()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -115,9 +154,9 @@ export class TicketForm implements OnInit {
     this.errorGeneral.set(null);
 
     const v = this.form.getRawValue();
+    const llevaPlaca = this.form.controls.placa.enabled;
     const datos: TicketRequest = {
-      codigo: v.codigo!,
-      placa: v.placa!,
+      placa: llevaPlaca ? v.placa! : null,
       fechaIngreso: v.fechaIngreso!,
       horas: Number(v.horas),
       estado: v.estado!,
@@ -130,8 +169,11 @@ export class TicketForm implements OnInit {
 
     peticion.subscribe({
       next: (t) => {
-        this.guardado.set(`${this.esEdicion ? 'Ticket actualizado' : 'Ticket registrado'} · ${t.placa}`);
-        setTimeout(() => this.router.navigate(['/tickets']), 1300);
+        this.guardado.set({
+          titulo: `${t.codigo} ${this.esEdicion ? 'actualizado' : 'registrado'}`,
+          detalle: `${t.tipoVehiculoNombre} · ${t.placa ?? 'sin placa'}${this.esEdicion ? '' : ' · use este código para buscarlo'}`,
+        });
+        setTimeout(() => this.router.navigate(['/tickets']), this.esEdicion ? 1300 : 2200);
       },
       error: (err: HttpErrorResponse) => this.mostrarErroresDelBack(err),
     });

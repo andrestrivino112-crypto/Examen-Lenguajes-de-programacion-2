@@ -53,8 +53,25 @@ export const PROVINCIAS: Record<string, string> = {
   U: 'Cañar', V: 'Morona Santiago', W: 'Galápagos', X: 'Cotopaxi', Y: 'Santa Elena', Z: 'Zamora Chinchipe',
 };
 
-export function provinciaDe(placa: string): string {
-  return PROVINCIAS[placa.charAt(0)] ?? 'Otra';
+export function provinciaDe(placa: string | null): string {
+  return placa ? (PROVINCIAS[placa.charAt(0)] ?? 'Otra') : 'Sin placa';
+}
+
+/** Clave de provincia de un ticket: letra inicial de la placa, o '-' si no tiene placa. */
+export function letraProvincia(placa: string | null): string {
+  return placa ? placa.charAt(0) : '-';
+}
+
+/**
+ * Convierte lo que escribe el usuario en un código válido: "123", "tk-123" o "TK-000123" → "TK-000123".
+ * Devuelve null si no es un código.
+ */
+export function normalizarCodigo(texto: string): string | null {
+  const t = texto.trim().toUpperCase().replace(/\s+/g, '');
+  const m = /^(?:TK-?)?(\d{1,9})$/.exec(t);
+  if (!m) return null;
+  const numero = String(Number(m[1]));
+  return 'TK-' + numero.padStart(6, '0');
 }
 
 const PALETA = ['var(--green)', 'var(--purple)', 'var(--blue)', 'var(--orange)', 'var(--amber)'];
@@ -86,10 +103,10 @@ export function filtrar(tickets: Ticket[], f: FiltrosTicket): Ticket[] {
   return tickets.filter((t) => {
     const dia = t.fechaIngreso.slice(0, 10);
     return (
-      (!texto || t.placa.replace('-', '').includes(texto.replace('-', '')) || t.codigo.includes(texto)) &&
+      (!texto || coincideTexto(t, texto)) &&
       (f.estado === 'TODOS' || t.estado === f.estado) &&
       (f.tipos.length === 0 || f.tipos.includes(t.tipoVehiculoId)) &&
-      (!f.provincia || t.placa.charAt(0) === f.provincia) &&
+      (!f.provincia || letraProvincia(t.placa) === f.provincia) &&
       (!f.desde || dia >= f.desde) &&
       (!f.hasta || dia <= f.hasta) &&
       (f.horasMin === null || t.horas >= f.horasMin) &&
@@ -100,12 +117,21 @@ export function filtrar(tickets: Ticket[], f: FiltrosTicket): Ticket[] {
   });
 }
 
+/** Busca en placa y código. Un número solo ("123") encuentra TK-000123. */
+function coincideTexto(t: Ticket, texto: string): boolean {
+  const sinGuion = texto.replace(/-/g, '');
+  if (t.placa && t.placa.replace('-', '').includes(sinGuion)) return true;
+  if (t.codigo.replace('-', '').includes(sinGuion)) return true;
+  const codigo = normalizarCodigo(texto);
+  return codigo !== null && t.codigo === codigo;
+}
+
 export function ordenar(tickets: Ticket[], orden: Orden): Ticket[] {
   const copia = [...tickets];
   const cmp: Record<Orden, (a: Ticket, b: Ticket) => number> = {
     reciente: (a, b) => b.fechaIngreso.localeCompare(a.fechaIngreso),
     antiguo: (a, b) => a.fechaIngreso.localeCompare(b.fechaIngreso),
-    placa: (a, b) => a.placa.localeCompare(b.placa),
+    placa: (a, b) => (a.placa ?? '~').localeCompare(b.placa ?? '~'), // sin placa al final
     codigo: (a, b) => a.codigo.localeCompare(b.codigo),
     'valor-desc': (a, b) => b.valorPagar - a.valorPagar,
     'horas-desc': (a, b) => b.horas - a.horas,
@@ -143,9 +169,9 @@ export function agrupar(tickets: Ticket[], modo: Agrupacion, tipos: TipoVehiculo
         color = 'var(--amber)';
         break;
       case 'provincia':
-        clave = t.placa.charAt(0);
-        etiqueta = `${provinciaDe(t.placa)} (${clave})`;
-        color = 'var(--purple)';
+        clave = letraProvincia(t.placa);
+        etiqueta = t.placa ? `${provinciaDe(t.placa)} (${clave})` : 'Sin placa · bicicletas';
+        color = t.placa ? 'var(--purple)' : 'var(--amber)';
         break;
     }
     if (!mapa.has(clave)) mapa.set(clave, { clave, etiqueta, color, tickets: [] });

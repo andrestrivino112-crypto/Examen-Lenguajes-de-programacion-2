@@ -5,8 +5,18 @@
   <title>Parqueadero</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="alternate icon" type="image/x-icon" href="favicon.ico">
   <meta name="theme-color" content="#07050b">
+  <script>
+    // Aplica el tema guardado antes de pintar la página (evita un destello del tema equivocado)
+    try {
+      var t = localStorage.getItem('parqueadero.tema');
+      if (t !== 'claro' && t !== 'oscuro') t = matchMedia('(prefers-color-scheme: light)').matches ? 'claro' : 'oscuro';
+      document.documentElement.setAttribute('data-tema', t);
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <app-root></app-root>

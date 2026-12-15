@@ -13,6 +13,7 @@ export interface LoginResponse {
   expiraEnSegundos: number;
 }
 
+/** Datos de la sesión: salen del propio JWT (firmado por el backend), no de otro valor guardado aparte. */
 export interface Sesion {
   token: string;
   username: string;

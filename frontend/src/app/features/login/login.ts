@@ -4,10 +4,11 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { mensajeDeError } from '../../core/models/api-error';
 import { Auto } from '../../shared/auto/auto';
+import { Logo } from '../../shared/logo/logo';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, Auto],
+  imports: [ReactiveFormsModule, Auto, Logo],
   templateUrl: './login.html',
 })
 export class Login {
@@ -23,17 +24,19 @@ export class Login {
     inject(ActivatedRoute).snapshot.queryParamMap.get('motivo') === 'expirada';
 
   protected readonly form = this.fb.nonNullable.group({
-    username: ['', Validators.required],
-    password: ['', Validators.required],
+    username: ['', [Validators.required, Validators.maxLength(50), Validators.pattern(/^\S+$/)]],
+    password: ['', [Validators.required, Validators.maxLength(72)]],
   });
 
   ingresar(): void {
-    if (this.form.invalid) return;
+    if (this.form.invalid || this.enviando()) return;
     this.enviando.set(true);
     this.error.set(null);
-    this.auth.login(this.form.getRawValue()).subscribe({
+    const { username, password } = this.form.getRawValue();
+    this.auth.login({ username: username.trim(), password }).subscribe({
       next: () => {
         this.plumaAbierta.set(true);
+        // destino fijo: nunca se toma de la URL (sin redirección abierta)
         setTimeout(() => this.router.navigate(['/tickets']), 1300);
       },
       error: (err) => {
