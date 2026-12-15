@@ -7,6 +7,28 @@
 .form__valor { display: flex; align-items: center; gap: 0.8rem; }
 .form__valor-num { font-family: var(--font-mono); font-weight: 600; font-size: 1.9rem; color: var(--amber); line-height: 1; }
 .form__ayuda { font-size: 0.85rem; color: var(--dim); }
+.carga-soap__panel { overflow: hidden; }
+.carga-soap__contenido { display: flex; flex-direction: column; gap: 1rem; padding: 1.3rem; }
+.carga-soap__editor { min-height: 12rem; resize: vertical; font-family: var(--font-mono); font-size: 0.85rem; }
+.carga-soap__ayuda { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; color: var(--muted); font-size: 0.875rem; }
+.carga-soap__ayuda code { color: var(--amber); font-family: var(--font-mono); }
+.carga-soap__ayuda a { color: var(--blue); }
+.carga-soap__errores { margin: 0.3rem 0 0; padding-left: 1.2rem; }
+.carga-soap__resumen { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.carga-soap__tabla-scroll { max-height: 24rem; overflow: auto; border: 1px solid var(--line); }
+.carga-soap__tabla { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem; }
+.carga-soap__tabla th, .carga-soap__tabla td { padding: 0.5rem 0.65rem; border-bottom: 1px solid var(--line); }
+.carga-soap__tabla th { position: sticky; top: 0; background: var(--panel-2); color: var(--orange); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.carga-soap__tabla td { overflow-wrap: anywhere; }
+.carga-soap__resultado { margin-top: 1rem; }
+.carga-soap__contadores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; padding: 1rem; }
+.carga-soap__contadores > div { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem; border-left: 2px solid var(--line-strong); }
+.carga-soap__contadores span { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; }
+.carga-soap__contadores b { font-size: 1.4rem; }
+.carga-soap__ok { color: var(--green); }
+.carga-soap__rechazo { color: var(--red); }
+.carga-soap__detalle { padding: 0 1rem 1rem; }
+.carga-soap__detalle summary { padding: 0.6rem 0; color: var(--blue); cursor: pointer; font-weight: 600; }
 
 /* código automático del ticket */
 .form__codigo {
@@ -69,4 +91,5 @@
 @media (max-width: 640px) {
   .form__rejilla { grid-template-columns: 1fr; }
   .pagina-form__cabecera { flex-direction: column; align-items: stretch; }
+  .carga-soap__contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

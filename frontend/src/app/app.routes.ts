@@ -3,6 +3,7 @@ import { authGuard, idValidoGuard, invitadoGuard } from './core/auth/auth.guard'
 import { Login } from './features/login/login';
 import { TicketForm } from './features/tickets/ticket-form/ticket-form';
 import { TicketList } from './features/tickets/ticket-list/ticket-list';
+import { CargaMasivaSoap } from './features/carga-soap/carga-masiva';
 
 /**
  * Todas las rutas son internas y fijas: no hay parámetros de "volver a" (returnUrl), así que
@@ -17,6 +18,7 @@ export const routes: Routes = [
     children: [
       { path: '', component: TicketList, title: 'Tickets · Parqueadero' },
       { path: 'nuevo', component: TicketForm, title: 'Nuevo ticket · Parqueadero' },
+      { path: 'carga-masiva', component: CargaMasivaSoap, title: 'Carga masiva SOAP · Parqueadero' },
       { path: ':id/editar', component: TicketForm, canMatch: [idValidoGuard], title: 'Editar ticket · Parqueadero' },
     ],
   },

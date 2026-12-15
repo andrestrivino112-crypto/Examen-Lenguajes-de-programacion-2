@@ -132,6 +132,13 @@ Los sobres SOAP también están sueltos en `colecciones/soap-consultar-*.xml`:
 curl -X POST http://localhost:8081/ws/tickets -H 'Content-Type: text/xml' -d @colecciones/soap-consultar-existente.xml
 ```
 
+### Carga masiva SOAP desde el frontend
+Inicia sesión en el frontend y pulsa **Carga masiva SOAP** en el tablero. Selecciona un CSV o pega su contenido con
+la cabecera `placa,fechaIngreso,horas,estado,tipoVehiculoId`; para bicicletas, deja `placa` vacío. La interfaz envía
+hasta 1000 tickets en una sola petición SOAP y muestra los códigos asignados y los rechazos. Usa
+`sistema-externo/datos/ejemplo-tickets.csv` para probarlo. En desarrollo, Angular reenvía `/soap` al endpoint
+`http://localhost:8081/ws/tickets`; el backend debe estar levantado y el usuario debe tener una sesión activa.
+
 ### Guion para la defensa (resultado esperado)
 | Qué se pide | Cómo provocarlo |
 |---|---|

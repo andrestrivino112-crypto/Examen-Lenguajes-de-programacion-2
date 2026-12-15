@@ -1,0 +1,149 @@
+<section class="pagina-form carga-soap">
+  <header class="pagina-form__cabecera">
+    <div>
+      <span class="jp">一括登録 · SOAP</span>
+      <h2 class="titulo-eva">
+        <span class="titulo-eva__grande">CARGA MASIVA</span>
+        <span class="titulo-eva__chico">ENVÍA TICKETS AL SERVICIO SOAP</span>
+      </h2>
+    </div>
+    <a class="btn btn--chico" routerLink="/tickets">← Volver al tablero</a>
+  </header>
+
+  @if (error()) {
+    <div class="alerta alerta--peligro" role="alert">
+      <div class="alerta__codigo">ERR</div>
+      <div class="alerta__texto"><small>No se pudo completar el envío</small>{{ error() }}</div>
+    </div>
+  }
+
+  <div class="panel carga-soap__panel">
+    <div class="peligro"></div>
+    <div class="carga-soap__contenido">
+      <p class="muted">
+        Selecciona un CSV o pega su contenido. Se envía como una sola solicitud SOAP; cada ticket puede aceptarse o
+        rechazarse por separado. Máximo 1000 por envío.
+      </p>
+
+      <label class="campo">
+        <span class="campo__label">Archivo CSV</span>
+        <input class="input" type="file" accept=".csv,text/csv" (change)="cargarArchivo($event)" />
+      </label>
+
+      <label class="campo" for="contenido-csv">
+        <span class="campo__label">Contenido CSV</span>
+        <textarea
+          id="contenido-csv"
+          class="input carga-soap__editor"
+          rows="9"
+          spellcheck="false"
+          [value]="csv()"
+          (input)="actualizarCsv($event)"
+          placeholder="placa,fechaIngreso,horas,estado,tipoVehiculoId&#10;PCA-5001,2026-12-15T08:00:00,2.5,CERRADO,1&#10;,2026-12-15T08:30:00,0,ABIERTO,5"
+        ></textarea>
+      </label>
+
+      <div class="carga-soap__ayuda">
+        <span>
+          Columnas: <code>placa,fechaIngreso,horas,estado,tipoVehiculoId</code>. Para bicicleta deja la placa vacía
+          y usa su ID de tipo.
+          <a href="/assets/carga-masiva-ejemplo.csv" download>Descargar CSV de ejemplo</a>
+        </span>
+        <button class="btn btn--chico btn--azul" type="button" (click)="usarEjemplo()">Pegar ejemplo</button>
+      </div>
+
+      @if (lectura().errores.length) {
+        <div class="alerta alerta--peligro" role="alert">
+          <div class="alerta__codigo">{{ lectura().errores.length }}</div>
+          <div class="alerta__texto">
+            <small>Revisa el CSV antes de enviar</small>
+            <ul class="carga-soap__errores">
+              @for (mensaje of lectura().errores; track $index) {
+                <li>{{ mensaje }}</li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+
+      @if (lectura().tickets.length) {
+        <div class="carga-soap__resumen">
+          <span class="tag" [style.--c]="lectura().errores.length ? 'var(--red)' : 'var(--green)'">
+            {{ lectura().tickets.length }} tickets detectados
+          </span>
+          @if (archivo()) { <span class="muted small">{{ archivo() }}</span> }
+        </div>
+        @if (vistaPrevia().length) {
+          <div class="carga-soap__tabla-scroll">
+            <table class="carga-soap__tabla">
+              <thead>
+                <tr><th>Placa</th><th>Ingreso</th><th>Horas</th><th>Estado</th><th>Tipo ID</th></tr>
+              </thead>
+              <tbody>
+                @for (ticket of vistaPrevia(); track $index) {
+                  <tr>
+                    <td>{{ ticket.placa || 'Sin placa' }}</td>
+                    <td class="num">{{ ticket.fechaIngreso }}</td>
+                    <td class="num">{{ ticket.horas }}</td>
+                    <td>{{ ticket.estado || '—' }}</td>
+                    <td class="num">{{ ticket.tipoVehiculoId }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (lectura().tickets.length > vistaPrevia().length) {
+              <p class="muted small">Vista previa de 5 de {{ lectura().tickets.length }} filas.</p>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <div class="form__pie">
+      <span class="form__ayuda">La respuesta incluye códigos asignados y el motivo de cada rechazo.</span>
+      <button
+        class="btn btn--solido btn--verde"
+        type="button"
+        [disabled]="enviando() || !lectura().tickets.length || lectura().errores.length > 0"
+        (click)="enviar()"
+      >
+        {{ enviando() ? 'Enviando por SOAP…' : 'Enviar carga SOAP' }}
+      </button>
+    </div>
+  </div>
+
+  @if (resultado(); as r) {
+    <section class="panel carga-soap__resultado" aria-live="polite">
+      <div class="panel__cabecera">Resultado de la carga · usuario {{ r.usuario }}</div>
+      <div class="carga-soap__contadores">
+        <div><span>Recibidos</span><b class="num">{{ r.recibidos }}</b></div>
+        <div><span>Registrados</span><b class="num carga-soap__ok">{{ r.registrados }}</b></div>
+        <div><span>Rechazados</span><b class="num carga-soap__rechazo">{{ r.rechazados }}</b></div>
+        <div><span>Tiempo</span><b class="num">{{ r.milisegundos }} ms</b></div>
+      </div>
+      <details class="carga-soap__detalle">
+        <summary>Ver resultado de cada ticket</summary>
+        <div class="carga-soap__tabla-scroll">
+          <table class="carga-soap__tabla">
+            <thead>
+              <tr><th>Fila</th><th>Resultado</th><th>Código</th><th>Placa</th><th>Detalle</th></tr>
+            </thead>
+            <tbody>
+              @for (item of r.detalle; track item.indice) {
+                <tr>
+                  <td class="num">{{ item.indice + 1 }}</td>
+                  <td [class.carga-soap__ok]="item.registrado" [class.carga-soap__rechazo]="!item.registrado">
+                    {{ item.registrado ? 'Registrado' : 'Rechazado' }}
+                  </td>
+                  <td class="num">{{ item.codigo ?? '—' }}</td>
+                  <td>{{ item.placa || 'Sin placa' }}</td>
+                  <td>{{ item.error ?? '—' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  }
+</section>
