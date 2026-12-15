@@ -15,6 +15,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -26,6 +27,8 @@ import java.util.List;
  *  - /api/v1/auth/** es público (login).
  *  - DELETE /api/v1/tickets/** solo rol ADMIN (403 para OPERADOR).
  *  - Todo lo demás de /api/v1/** exige un JWT válido (401 sin token).
+ *  - Nunca redirige: sin formLogin ni httpBasic, un acceso sin permiso responde 401/403 en JSON.
+ *  - Cabeceras de seguridad: la API no se puede mostrar en un iframe ni cargar contenido activo.
  */
 @Configuration
 public class SecurityConfig {
@@ -57,6 +60,10 @@ public class SecurityConfig {
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint(securityErrorHandler)   // 401
                         .accessDeniedHandler(securityErrorHandler))       // 403
+                .headers(h -> h
+                        .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
+                        .frameOptions(f -> f.deny())
+                        .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
@@ -79,7 +86,9 @@ public class SecurityConfig {
         cfg.setAllowedOrigins(origenesPermitidos);
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of(HttpHeaders.AUTHORIZATION, HttpHeaders.CONTENT_TYPE));
-        cfg.setExposedHeaders(List.of(HttpHeaders.LOCATION));             // el front puede leer Location
+        cfg.setExposedHeaders(List.of(HttpHeaders.LOCATION, HttpHeaders.RETRY_AFTER)); // el front puede leerlas
+        cfg.setAllowCredentials(false);                                    // el token va en la cabecera, no en cookies
+        cfg.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cfg);
         return source;

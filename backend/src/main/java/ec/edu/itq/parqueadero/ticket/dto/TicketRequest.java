@@ -4,7 +4,6 @@ import ec.edu.itq.parqueadero.ticket.model.EstadoTicket;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Pattern;
@@ -13,14 +12,14 @@ import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
-/** DTO de entrada (POST y PUT). Primera barrera: Bean Validation con @Valid en el Controller. */
+/**
+ * DTO de entrada (POST y PUT). Primera barrera: Bean Validation con @Valid en el Controller.
+ * No tiene "codigo": lo genera la base de datos. Si alguien lo envía, Jackson rechaza el campo
+ * desconocido (spring.jackson.deserialization.fail-on-unknown-properties=true) y responde 400.
+ * La placa es opcional aquí porque depende del tipo de vehículo: eso lo valida el Service.
+ */
 public record TicketRequest(
 
-        @NotBlank(message = "El código es obligatorio")
-        @Pattern(regexp = "^TK-\\d{4}$", message = "El código debe tener el formato TK-0001")
-        String codigo,
-
-        @NotBlank(message = "La placa es obligatoria")
         @Pattern(regexp = "^[A-Z]{3}-\\d{4}$", message = "La placa debe tener el formato AAA-1234 (mayúsculas)")
         String placa,
 

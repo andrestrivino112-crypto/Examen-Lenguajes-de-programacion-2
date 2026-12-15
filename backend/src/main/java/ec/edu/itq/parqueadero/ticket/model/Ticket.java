@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.Generated;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -24,10 +25,16 @@ public class Ticket {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 7)
+    /**
+     * Lo asigna la base de datos (trigger tg_ticket_codigo: TK-000001, TK-000002...).
+     * insertable/updatable = false: JPA nunca lo envía; @Generated lo lee de vuelta tras el INSERT.
+     */
+    @Generated
+    @Column(nullable = false, unique = true, length = 20, insertable = false, updatable = false)
     private String codigo;
 
-    @Column(nullable = false, length = 8)
+    /** NULL cuando el tipo de vehículo no lleva placa (bicicleta). */
+    @Column(length = 8)
     private String placa;
 
     @Column(name = "fecha_ingreso", nullable = false)
@@ -46,7 +53,6 @@ public class Ticket {
 
     public Long getId() { return id; }
     public String getCodigo() { return codigo; }
-    public void setCodigo(String codigo) { this.codigo = codigo; }
     public String getPlaca() { return placa; }
     public void setPlaca(String placa) { this.placa = placa; }
     public LocalDateTime getFechaIngreso() { return fechaIngreso; }

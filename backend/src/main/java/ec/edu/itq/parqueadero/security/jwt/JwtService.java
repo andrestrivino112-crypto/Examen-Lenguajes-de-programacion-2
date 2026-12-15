@@ -18,6 +18,8 @@ import java.util.Optional;
 public class JwtService {
 
     private static final String CLAIM_ROL = "rol";
+    /** Emisor: un token firmado para otro propósito no sirve aquí. */
+    private static final String EMISOR = "parqueadero-itq";
 
     private final SecretKey clave;
     private final long expiracionSegundos;
@@ -31,6 +33,7 @@ public class JwtService {
     public String generarToken(String username, String rol) {
         Instant ahora = Instant.now();
         return Jwts.builder()
+                .issuer(EMISOR)
                 .subject(username)
                 .claim(CLAIM_ROL, rol)
                 .issuedAt(Date.from(ahora))
@@ -42,7 +45,13 @@ public class JwtService {
     /** Devuelve los claims si la firma y la expiración son válidas; vacío en otro caso. */
     public Optional<Claims> validar(String token) {
         try {
-            return Optional.of(Jwts.parser().verifyWith(clave).build().parseSignedClaims(token).getPayload());
+            // verifyWith(clave) solo acepta firmas HMAC con esta clave (rechaza alg "none");
+            // también se exige el emisor y se valida la expiración.
+            Claims claims = Jwts.parser().verifyWith(clave).requireIssuer(EMISOR).build()
+                    .parseSignedClaims(token).getPayload();
+            String rol = claims.get(CLAIM_ROL, String.class);
+            boolean rolValido = "ADMIN".equals(rol) || "OPERADOR".equals(rol);
+            return rolValido && claims.getSubject() != null ? Optional.of(claims) : Optional.empty();
         } catch (JwtException | IllegalArgumentException e) {
             return Optional.empty();
         }

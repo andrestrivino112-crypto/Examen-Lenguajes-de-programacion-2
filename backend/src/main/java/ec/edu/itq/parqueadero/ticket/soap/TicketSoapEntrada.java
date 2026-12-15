@@ -6,20 +6,21 @@ import jakarta.xml.bind.annotation.XmlType;
 
 import java.math.BigDecimal;
 
-/** Ticket que envía un sistema externo en la carga masiva. fechaIngreso en ISO: 2026-12-15T09:30:00 */
+/**
+ * Ticket que envía un sistema externo en la carga masiva. fechaIngreso en ISO: 2026-12-15T09:30:00.
+ * No lleva código: lo asigna la base de datos y vuelve en el resultado. La placa se omite para
+ * los tipos que no la llevan (bicicleta).
+ */
 @XmlAccessorType(XmlAccessType.FIELD)
-@XmlType(name = "ticketEntrada", propOrder = {"codigo", "placa", "fechaIngreso", "horas", "estado", "tipoVehiculoId"})
+@XmlType(name = "ticketEntrada", propOrder = {"placa", "fechaIngreso", "horas", "estado", "tipoVehiculoId"})
 public class TicketSoapEntrada {
 
-    private String codigo;
     private String placa;
     private String fechaIngreso;
     private BigDecimal horas;
     private String estado;
     private Long tipoVehiculoId;
 
-    public String getCodigo() { return codigo; }
-    public void setCodigo(String codigo) { this.codigo = codigo; }
     public String getPlaca() { return placa; }
     public void setPlaca(String placa) { this.placa = placa; }
     public String getFechaIngreso() { return fechaIngreso; }

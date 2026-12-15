@@ -1,5 +1,6 @@
 package ec.edu.itq.parqueadero.ticket.soap;
 
+import ec.edu.itq.parqueadero.common.exception.DemasiadosIntentosException;
 import ec.edu.itq.parqueadero.common.exception.RecursoNoEncontradoException;
 import ec.edu.itq.parqueadero.security.soap.SoapAutenticador;
 import ec.edu.itq.parqueadero.ticket.dto.ResultadoCarga;
@@ -118,8 +119,8 @@ public class TicketSoapEndpoint {
         } catch (IllegalArgumentException ex) {
             return rechazo(indice, e, "400 estado: debe ser ABIERTO o CERRADO");
         }
-        TicketRequest req = new TicketRequest(recortar(e.getCodigo()), recortar(e.getPlaca()), fecha,
-                e.getHoras(), estado, e.getTipoVehiculoId());
+        TicketRequest req = new TicketRequest(recortar(e.getPlaca()), fecha, e.getHoras(), estado,
+                e.getTipoVehiculoId());
         ResultadoCarga r = cargaMasivaService.registrar(indice, req);
         return new ResultadoItemSoap(r.indice(), r.codigo(), r.placa(), r.registrado(), r.id(), r.error());
     }
@@ -132,6 +133,8 @@ public class TicketSoapEndpoint {
             return autenticador.autenticar(cabeceras);
         } catch (AuthenticationException ex) {
             throw falla("NO_AUTENTICADO", "Credenciales inválidas: " + ex.getMessage());
+        } catch (DemasiadosIntentosException ex) {
+            throw falla("DEMASIADOS_INTENTOS", ex.getMessage());
         }
     }
 
@@ -140,11 +143,12 @@ public class TicketSoapEndpoint {
     }
 
     private ResultadoItemSoap rechazo(int indice, TicketSoapEntrada e, String error) {
-        return new ResultadoItemSoap(indice, e.getCodigo(), e.getPlaca(), false, null, error);
+        return new ResultadoItemSoap(indice, null, e.getPlaca(), false, null, error);
     }
 
+    /** Quita espacios; una placa vacía equivale a "sin placa" (bicicleta). */
     private String recortar(String s) {
-        return s == null ? null : s.trim();
+        return s == null || s.isBlank() ? null : s.trim();
     }
 
     private TicketSoap toSoap(TicketResponse t) {

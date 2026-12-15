@@ -24,10 +24,6 @@ public interface TicketRepository extends JpaRepository<Ticket, Long> {
     @EntityGraph(attributePaths = "tipoVehiculo")
     Optional<Ticket> findByCodigo(String codigo);
 
-    boolean existsByCodigo(String codigo);
-
-    boolean existsByCodigoAndIdNot(String codigo, Long id);
-
     /** Regla de negocio: ¿la placa ya tiene un ticket en ese estado? */
     boolean existsByPlacaAndEstado(String placa, EstadoTicket estado);
 

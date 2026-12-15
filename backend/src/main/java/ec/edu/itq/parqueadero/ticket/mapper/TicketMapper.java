@@ -29,13 +29,12 @@ public class TicketMapper {
     }
 
     public TipoVehiculoResponse toResponse(TipoVehiculo tipo) {
-        return new TipoVehiculoResponse(tipo.getId(), tipo.getNombre(), tipo.getTarifaHora());
+        return new TipoVehiculoResponse(tipo.getId(), tipo.getNombre(), tipo.getTarifaHora(), tipo.isRequierePlaca());
     }
 
-    /** Copia los datos del DTO de entrada sobre la entidad (sirve para crear y para editar). */
+    /** Copia los datos del DTO de entrada sobre la entidad (sirve para crear y para editar). El código no se copia: es de la BD. */
     public void copiar(TicketRequest req, TipoVehiculo tipo, Ticket destino) {
-        destino.setCodigo(req.codigo().trim());
-        destino.setPlaca(req.placa().trim());
+        destino.setPlaca(req.placa());
         destino.setFechaIngreso(req.fechaIngreso());
         destino.setHoras(req.horas());
         destino.setEstado(req.estado());

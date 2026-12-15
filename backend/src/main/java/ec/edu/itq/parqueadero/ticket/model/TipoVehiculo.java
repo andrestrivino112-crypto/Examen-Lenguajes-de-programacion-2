@@ -24,11 +24,22 @@ public class TipoVehiculo {
     @Column(name = "tarifa_hora", nullable = false, precision = 10, scale = 2)
     private BigDecimal tarifaHora;
 
+    /** false para vehículos sin placa (bicicleta). */
+    @Column(name = "requiere_placa", nullable = false)
+    private boolean requierePlaca = true;
+
     protected TipoVehiculo() {
         // requerido por JPA
+    }
+
+    public TipoVehiculo(String nombre, BigDecimal tarifaHora, boolean requierePlaca) {
+        this.nombre = nombre;
+        this.tarifaHora = tarifaHora;
+        this.requierePlaca = requierePlaca;
     }
 
     public Long getId() { return id; }
     public String getNombre() { return nombre; }
     public BigDecimal getTarifaHora() { return tarifaHora; }
+    public boolean isRequierePlaca() { return requierePlaca; }
 }
