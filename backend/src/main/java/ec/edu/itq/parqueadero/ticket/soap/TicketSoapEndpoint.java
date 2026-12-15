@@ -1,20 +1,38 @@
 package ec.edu.itq.parqueadero.ticket.soap;
 
 import ec.edu.itq.parqueadero.common.exception.RecursoNoEncontradoException;
+import ec.edu.itq.parqueadero.security.soap.SoapAutenticador;
+import ec.edu.itq.parqueadero.ticket.dto.ResultadoCarga;
+import ec.edu.itq.parqueadero.ticket.dto.TicketRequest;
 import ec.edu.itq.parqueadero.ticket.dto.TicketResponse;
+import ec.edu.itq.parqueadero.ticket.model.EstadoTicket;
+import ec.edu.itq.parqueadero.ticket.service.CargaMasivaService;
 import ec.edu.itq.parqueadero.ticket.service.TicketService;
+import jakarta.annotation.Resource;
 import jakarta.jws.WebMethod;
 import jakarta.jws.WebParam;
 import jakarta.jws.WebResult;
 import jakarta.jws.WebService;
-import org.springframework.stereotype.Component;
+import jakarta.xml.ws.WebServiceContext;
+import jakarta.xml.ws.handler.MessageContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.core.AuthenticationException;
+
+import java.time.LocalDateTime;
+import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Servicio SOAP (JAX-WS). Es otra puerta de entrada de la capa de presentación:
- * llama al MISMO TicketService que usa el REST, por eso no duplica lógica.
+ * llama a los MISMOS servicios que usa el REST, por eso no duplica lógica.
  * WSDL: http://localhost:8081/ws/tickets?wsdl
+ *
+ * No es un bean de Spring (lo crea SoapConfig) porque JAX-WS es quien inyecta el @Resource
+ * WebServiceContext, del que se leen las cabeceras HTTP para autenticar.
  */
-@Component
 @WebService(
         name = "TicketSoapPort",
         serviceName = "TicketSoapService",
@@ -24,12 +42,23 @@ public class TicketSoapEndpoint {
 
     public static final String NAMESPACE = "http://parqueadero.itq.edu.ec/soap";
 
-    private final TicketService ticketService;
+    private static final Logger log = LoggerFactory.getLogger(TicketSoapEndpoint.class);
 
-    public TicketSoapEndpoint(TicketService ticketService) {
+    private final TicketService ticketService;
+    private final CargaMasivaService cargaMasivaService;
+    private final SoapAutenticador autenticador;
+
+    @Resource
+    private WebServiceContext contexto;
+
+    public TicketSoapEndpoint(TicketService ticketService, CargaMasivaService cargaMasivaService,
+                              SoapAutenticador autenticador) {
         this.ticketService = ticketService;
+        this.cargaMasivaService = cargaMasivaService;
+        this.autenticador = autenticador;
     }
 
+    /** Consulta pública (RF5): datos reales o SOAP Fault si el código no existe. */
     @WebMethod(operationName = "consultarTicketPorCodigo")
     @WebResult(name = "ticket")
     public TicketSoap consultarTicketPorCodigo(@WebParam(name = "codigo") String codigo)
@@ -39,6 +68,83 @@ public class TicketSoapEndpoint {
         } catch (RecursoNoEncontradoException e) {
             throw new TicketNoEncontradoFault(e.getMessage(), new TicketFaultInfo(codigo, e.getMessage()));
         }
+    }
+
+    /**
+     * Carga masiva desde un sistema externo. Requiere cabecera HTTP Authorization (Basic o Bearer).
+     * Cada ticket se valida y registra por separado: el resultado indica cuáles entraron y por qué
+     * se rechazó cada uno de los demás.
+     */
+    @WebMethod(operationName = "registrarTicketsMasivo")
+    @WebResult(name = "resultado")
+    public ResultadoCargaSoap registrarTicketsMasivo(@WebParam(name = "ticket") List<TicketSoapEntrada> tickets)
+            throws CargaMasivaFault {
+        String usuario = autenticar();
+        if (tickets == null || tickets.isEmpty()) {
+            throw falla("LOTE_INVALIDO", "El lote no trae tickets.");
+        }
+        if (tickets.size() > CargaMasivaService.MAXIMO_POR_LOTE) {
+            throw falla("LOTE_INVALIDO", "Máximo " + CargaMasivaService.MAXIMO_POR_LOTE
+                    + " tickets por petición; se recibieron " + tickets.size() + ".");
+        }
+
+        long inicio = System.currentTimeMillis();
+        List<ResultadoItemSoap> detalle = new ArrayList<>(tickets.size());
+        for (int i = 0; i < tickets.size(); i++) {
+            detalle.add(procesar(i, tickets.get(i)));
+        }
+        ResultadoCargaSoap resultado = new ResultadoCargaSoap(usuario, detalle, System.currentTimeMillis() - inicio);
+        log.info("Carga masiva SOAP de '{}': {} recibidos, {} registrados, {} rechazados ({} ms)", usuario,
+                resultado.getRecibidos(), resultado.getRegistrados(), resultado.getRechazados(), resultado.getMilisegundos());
+        return resultado;
+    }
+
+    // ----------------- auxiliares -----------------
+
+    /** Convierte el XML recibido al mismo DTO que usa REST; los errores de formato rechazan solo ese ticket. */
+    private ResultadoItemSoap procesar(int indice, TicketSoapEntrada e) {
+        if (e == null) {
+            return new ResultadoItemSoap(indice, null, null, false, null, "400 Ticket vacío.");
+        }
+        LocalDateTime fecha;
+        EstadoTicket estado;
+        try {
+            fecha = e.getFechaIngreso() == null ? null : LocalDateTime.parse(e.getFechaIngreso().trim());
+        } catch (DateTimeParseException ex) {
+            return rechazo(indice, e, "400 fechaIngreso: use el formato 2026-12-15T09:30:00");
+        }
+        try {
+            estado = e.getEstado() == null ? null : EstadoTicket.valueOf(e.getEstado().trim().toUpperCase());
+        } catch (IllegalArgumentException ex) {
+            return rechazo(indice, e, "400 estado: debe ser ABIERTO o CERRADO");
+        }
+        TicketRequest req = new TicketRequest(recortar(e.getCodigo()), recortar(e.getPlaca()), fecha,
+                e.getHoras(), estado, e.getTipoVehiculoId());
+        ResultadoCarga r = cargaMasivaService.registrar(indice, req);
+        return new ResultadoItemSoap(r.indice(), r.codigo(), r.placa(), r.registrado(), r.id(), r.error());
+    }
+
+    private String autenticar() throws CargaMasivaFault {
+        try {
+            @SuppressWarnings("unchecked")
+            Map<String, List<String>> cabeceras =
+                    (Map<String, List<String>>) contexto.getMessageContext().get(MessageContext.HTTP_REQUEST_HEADERS);
+            return autenticador.autenticar(cabeceras);
+        } catch (AuthenticationException ex) {
+            throw falla("NO_AUTENTICADO", "Credenciales inválidas: " + ex.getMessage());
+        }
+    }
+
+    private CargaMasivaFault falla(String tipo, String mensaje) {
+        return new CargaMasivaFault(mensaje, new ErrorSoapInfo(tipo, mensaje));
+    }
+
+    private ResultadoItemSoap rechazo(int indice, TicketSoapEntrada e, String error) {
+        return new ResultadoItemSoap(indice, e.getCodigo(), e.getPlaca(), false, null, error);
+    }
+
+    private String recortar(String s) {
+        return s == null ? null : s.trim();
     }
 
     private TicketSoap toSoap(TicketResponse t) {

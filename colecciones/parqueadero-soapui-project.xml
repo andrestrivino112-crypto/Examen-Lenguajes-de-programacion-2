@@ -37,6 +37,52 @@
         <con:wsaConfig mustUnderstand="NONE" version="200508"/>
       </con:call>
     </con:operation>
+    <con:operation id="c5c3511d-aa99-4819-b502-91c43655cf30" isOneWay="false" action="" name="registrarTicketsMasivo" bindingOperationName="registrarTicketsMasivo" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional">
+      <con:settings/>
+      <con:call id="1b7c3f9a-21bf-4ffb-8f75-77277df11727" name="Lote de 4 (Basic operador)">
+        <con:settings/>
+        <con:encoding>UTF-8</con:encoding>
+        <con:endpoint>http://localhost:8081/ws/tickets</con:endpoint>
+        <con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap="http://parqueadero.itq.edu.ec/soap">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <soap:registrarTicketsMasivo>
+         <!-- válido -->
+         <ticket><codigo>TK-6001</codigo><placa>PQR-6001</placa><fechaIngreso>2026-12-15T08:00:00</fechaIngreso><horas>2.5</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
+         <!-- válido -->
+         <ticket><codigo>TK-6002</codigo><placa>GQR-6002</placa><fechaIngreso>2026-12-15T09:15:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>2</tipoVehiculoId></ticket>
+         <!-- 409: PBA-1234 ya tiene un ticket ABIERTO -->
+         <ticket><codigo>TK-6003</codigo><placa>PBA-1234</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
+         <!-- 400: formato de placa y horas -->
+         <ticket><codigo>TK-6004</codigo><placa>abc-12</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>30</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
+      </soap:registrarTicketsMasivo>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request>
+        <con:credentials><con:username>operador</con:username><con:password>operador123</con:password><con:selectedAuthProfile>Basic</con:selectedAuthProfile><con:addedBasicAuthenticationTypes>Basic</con:addedBasicAuthenticationTypes><con:preemptive>true</con:preemptive><con:authType>Preemptive</con:authType></con:credentials>
+        <con:wsaConfig mustUnderstand="NONE" version="200508"/>
+      </con:call>
+      <con:call id="2a297014-5f0d-4fbf-b0a6-bc18820f4256" name="Sin credenciales (SOAP Fault)">
+        <con:settings/>
+        <con:encoding>UTF-8</con:encoding>
+        <con:endpoint>http://localhost:8081/ws/tickets</con:endpoint>
+        <con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap="http://parqueadero.itq.edu.ec/soap">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <soap:registrarTicketsMasivo>
+         <!-- válido -->
+         <ticket><codigo>TK-6001</codigo><placa>PQR-6001</placa><fechaIngreso>2026-12-15T08:00:00</fechaIngreso><horas>2.5</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
+         <!-- válido -->
+         <ticket><codigo>TK-6002</codigo><placa>GQR-6002</placa><fechaIngreso>2026-12-15T09:15:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>2</tipoVehiculoId></ticket>
+         <!-- 409: PBA-1234 ya tiene un ticket ABIERTO -->
+         <ticket><codigo>TK-6003</codigo><placa>PBA-1234</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
+         <!-- 400: formato de placa y horas -->
+         <ticket><codigo>TK-6004</codigo><placa>abc-12</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>30</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
+      </soap:registrarTicketsMasivo>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request>
+        <con:wsaConfig mustUnderstand="NONE" version="200508"/>
+      </con:call>
+    </con:operation>
   </con:interface>
   <con:properties/>
   <con:wssContainer/>

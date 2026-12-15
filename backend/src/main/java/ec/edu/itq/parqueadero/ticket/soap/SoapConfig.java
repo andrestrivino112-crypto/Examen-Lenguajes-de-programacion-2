@@ -1,5 +1,8 @@
 package ec.edu.itq.parqueadero.ticket.soap;
 
+import ec.edu.itq.parqueadero.security.soap.SoapAutenticador;
+import ec.edu.itq.parqueadero.ticket.service.CargaMasivaService;
+import ec.edu.itq.parqueadero.ticket.service.TicketService;
 import jakarta.annotation.PreDestroy;
 import jakarta.xml.ws.Endpoint;
 import org.slf4j.Logger;
@@ -22,7 +25,10 @@ public class SoapConfig {
     private final ExecutorService soapExecutor = Executors.newFixedThreadPool(4, hilosConClassLoaderDeSpring());
 
     @Bean(destroyMethod = "stop")
-    public Endpoint ticketSoapPublicado(TicketSoapEndpoint endpoint, @Value("${app.soap.url}") String url) {
+    public Endpoint ticketSoapPublicado(TicketService ticketService, CargaMasivaService cargaMasivaService,
+                                        SoapAutenticador autenticador, @Value("${app.soap.url}") String url) {
+        // Se crea con "new" (no como @Component) para que JAX-WS inyecte el WebServiceContext
+        TicketSoapEndpoint endpoint = new TicketSoapEndpoint(ticketService, cargaMasivaService, autenticador);
         Endpoint publicado = Endpoint.create(endpoint);
         publicado.setExecutor(soapExecutor);
         publicado.publish(url);
