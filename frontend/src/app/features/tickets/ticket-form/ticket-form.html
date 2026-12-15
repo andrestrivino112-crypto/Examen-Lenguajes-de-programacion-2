@@ -1,0 +1,109 @@
+<section class="page page--narrow">
+  <header class="page__header">
+    <div>
+      <h2>{{ esEdicion ? 'Editar ticket' : 'Nuevo ticket' }}</h2>
+      <p class="muted">Los campos con * son obligatorios.</p>
+    </div>
+    <a class="btn btn--ghost" routerLink="/tickets">← Volver</a>
+  </header>
+
+  @if (errorGeneral()) {
+    <div class="alert alert--error">{{ errorGeneral() }}</div>
+  }
+
+  <form class="card form" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <div class="form__grid">
+      <label class="field">
+        <span>Código *</span>
+        <input formControlName="codigo" placeholder="TK-0001" maxlength="7" (input)="aMayusculas('codigo')" [class.is-invalid]="invalido('codigo')" />
+        @if (invalido('codigo')) {
+          <small class="field__error">
+            @if (form.controls.codigo.hasError('required')) { El código es obligatorio }
+            @else if (form.controls.codigo.hasError('pattern')) { Formato TK-0001 (TK- y 4 dígitos) }
+            @else { {{ form.controls.codigo.getError('server') }} }
+          </small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Placa *</span>
+        <input formControlName="placa" placeholder="PBA-1234" maxlength="8" (input)="aMayusculas('placa')" [class.is-invalid]="invalido('placa')" />
+        @if (invalido('placa')) {
+          <small class="field__error">
+            @if (form.controls.placa.hasError('required')) { La placa es obligatoria }
+            @else if (form.controls.placa.hasError('pattern')) { Formato AAA-1234 (3 letras, guion, 4 dígitos) }
+            @else { {{ form.controls.placa.getError('server') }} }
+          </small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Fecha y hora de ingreso *</span>
+        <input type="datetime-local" formControlName="fechaIngreso" [class.is-invalid]="invalido('fechaIngreso')" />
+        @if (invalido('fechaIngreso')) {
+          <small class="field__error">
+            @if (form.controls.fechaIngreso.hasError('required')) { La fecha de ingreso es obligatoria }
+            @else if (form.controls.fechaIngreso.hasError('futura')) { La fecha de ingreso no puede ser futura }
+            @else { {{ form.controls.fechaIngreso.getError('server') }} }
+          </small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Horas (0 a 24) *</span>
+        <input type="number" formControlName="horas" min="0" max="24" step="0.25" [class.is-invalid]="invalido('horas')" />
+        @if (invalido('horas')) {
+          <small class="field__error">
+            @if (form.controls.horas.hasError('required')) { Las horas son obligatorias }
+            @else if (form.controls.horas.hasError('min')) { No pueden ser negativas }
+            @else if (form.controls.horas.hasError('max')) { No pueden superar 24 }
+            @else if (form.controls.horas.hasError('pattern')) { Máximo 2 decimales }
+            @else { {{ form.controls.horas.getError('server') }} }
+          </small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Tipo de vehículo *</span>
+        <select formControlName="tipoVehiculoId" [class.is-invalid]="invalido('tipoVehiculoId')">
+          <option [ngValue]="null" disabled>Seleccione…</option>
+          @for (tipo of tipos(); track tipo.id) {
+            <option [ngValue]="tipo.id">{{ tipo.nombre }} — {{ tipo.tarifaHora | currency: 'USD' }}/h</option>
+          }
+        </select>
+        @if (invalido('tipoVehiculoId')) {
+          <small class="field__error">
+            @if (form.controls.tipoVehiculoId.hasError('required')) { Seleccione un tipo de vehículo }
+            @else { {{ form.controls.tipoVehiculoId.getError('server') }} }
+          </small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Estado *</span>
+        <select formControlName="estado" [class.is-invalid]="invalido('estado')">
+          @for (e of estados; track e) {
+            <option [ngValue]="e">{{ e }}</option>
+          }
+        </select>
+        @if (invalido('estado')) {
+          <small class="field__error">{{ form.controls.estado.getError('server') ?? 'Seleccione un estado' }}</small>
+        }
+      </label>
+    </div>
+
+    <div class="form__footer">
+      <span class="muted">
+        @if (valorEstimado() !== null) {
+          Valor a pagar: <b>{{ valorEstimado() | currency: 'USD' }}</b>
+        }
+      </span>
+      <div class="form__buttons">
+        <a class="btn btn--ghost" routerLink="/tickets">Cancelar</a>
+        <button class="btn btn--primary" type="submit" [disabled]="form.invalid || guardando()">
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </div>
+    </div>
+  </form>
+</section>

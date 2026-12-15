@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<con:soapui-project id="bce9bec8-bfa3-4b28-85fc-985f3db46ff8" activeEnvironment="Default" name="Parqueadero SOAP" resourceRoot="" soapui-version="5.7.2" abortOnError="false" runType="SEQUENTIAL" xmlns:con="http://eviware.com/soapui/config">
+  <con:settings/>
+  <con:interface xsi:type="con:WsdlInterface" id="48a1351c-607e-442b-829e-39ca00c12178" wsaVersion="NONE" name="TicketSoapPortBinding" type="wsdl" bindingName="{http://parqueadero.itq.edu.ec/soap}TicketSoapPortBinding" soapVersion="1_1" anonymous="optional" definition="http://localhost:8081/ws/tickets?wsdl" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+    <con:settings/>
+    <con:endpoints>
+      <con:endpoint>http://localhost:8081/ws/tickets</con:endpoint>
+    </con:endpoints>
+    <con:operation id="8c48ff23-58a3-466a-8de8-0faad55cae66" isOneWay="false" action="" name="consultarTicketPorCodigo" bindingOperationName="consultarTicketPorCodigo" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional">
+      <con:settings/>
+      <con:call id="83228f55-2792-4380-8ff7-041890431db2" name="Existente TK-0001">
+        <con:settings/>
+        <con:encoding>UTF-8</con:encoding>
+        <con:endpoint>http://localhost:8081/ws/tickets</con:endpoint>
+        <con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap="http://parqueadero.itq.edu.ec/soap">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <soap:consultarTicketPorCodigo>
+         <codigo>TK-0001</codigo>
+      </soap:consultarTicketPorCodigo>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request>
+        <con:wsaConfig mustUnderstand="NONE" version="200508"/>
+      </con:call>
+      <con:call id="ad502256-e44b-428f-9b8d-8e116591a31c" name="Inexistente TK-9999 (SOAP Fault)">
+        <con:settings/>
+        <con:encoding>UTF-8</con:encoding>
+        <con:endpoint>http://localhost:8081/ws/tickets</con:endpoint>
+        <con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap="http://parqueadero.itq.edu.ec/soap">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <soap:consultarTicketPorCodigo>
+         <codigo>TK-9999</codigo>
+      </soap:consultarTicketPorCodigo>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request>
+        <con:wsaConfig mustUnderstand="NONE" version="200508"/>
+      </con:call>
+    </con:operation>
+  </con:interface>
+  <con:properties/>
+  <con:wssContainer/>
+  <con:oAuth2ProfileContainer/>
+  <con:oAuth1ProfileContainer/>
+</con:soapui-project>

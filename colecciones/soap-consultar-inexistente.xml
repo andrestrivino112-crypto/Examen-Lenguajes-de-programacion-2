@@ -1,0 +1,8 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap="http://parqueadero.itq.edu.ec/soap">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <soap:consultarTicketPorCodigo>
+         <codigo>TK-9999</codigo>
+      </soap:consultarTicketPorCodigo>
+   </soapenv:Body>
+</soapenv:Envelope>

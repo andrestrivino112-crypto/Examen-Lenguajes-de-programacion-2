@@ -1,0 +1,13 @@
+@if (auth.autenticado()) {
+  <header class="topbar">
+    <a class="topbar__brand" routerLink="/tickets"><span class="topbar__logo">P</span> Parqueadero</a>
+    <div class="topbar__user">
+      <span>{{ auth.usuario() }}</span>
+      <span class="role" [class.role--admin]="auth.esAdmin()">{{ auth.rol() }}</span>
+      <button class="btn btn--ghost" type="button" (click)="auth.logout()">Salir</button>
+    </div>
+  </header>
+}
+<main>
+  <router-outlet />
+</main>

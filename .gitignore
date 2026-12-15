@@ -1,0 +1,15 @@
+# Backend
+backend/target/
+*.log
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# IDE / herramientas
+.idea/
+.vscode/
+*.iml
+.playwright-mcp/
+.DS_Store

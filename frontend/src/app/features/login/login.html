@@ -1,0 +1,40 @@
+<section class="login">
+  <form class="card login__card" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+    <div class="login__brand">
+      <span class="login__logo">P</span>
+      <div>
+        <h1>Parqueadero</h1>
+        <p class="muted">Control de tickets</p>
+      </div>
+    </div>
+
+    @if (sesionExpirada) {
+      <div class="alert alert--warn">Su sesión expiró. Ingrese nuevamente.</div>
+    }
+    @if (error()) {
+      <div class="alert alert--error">{{ error() }}</div>
+    }
+
+    <label class="field">
+      <span>Usuario</span>
+      <input formControlName="username" autocomplete="username" />
+      @if (form.controls.username.touched && form.controls.username.hasError('required')) {
+        <small class="field__error">El usuario es obligatorio</small>
+      }
+    </label>
+
+    <label class="field">
+      <span>Contraseña</span>
+      <input type="password" formControlName="password" autocomplete="current-password" />
+      @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+        <small class="field__error">La contraseña es obligatoria</small>
+      }
+    </label>
+
+    <button class="btn btn--primary btn--block" type="submit" [disabled]="form.invalid || enviando()">
+      {{ enviando() ? 'Ingresando…' : 'Ingresar' }}
+    </button>
+
+    <p class="muted small">Usuarios de prueba: <b>admin / admin123</b> (ADMIN) · <b>operador / operador123</b> (OPERADOR)</p>
+  </form>
+</section>
