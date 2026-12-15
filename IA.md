@@ -25,10 +25,19 @@ y angular y jwt con todo lo que te pide el documento
 ```
 (Se adjuntó el PDF del examen, convertido a texto.)
 
+```
+haz git init y el commit base-examen y quiero que se pueda visualizar en la base de datos en el dbeaver y mejora
+el frontend quier oque no uses esquinas redondeadas usa estetica marcada como si fuera un programa de nerv de neon
+genesis evangelion que que use los colores  calidos que use verde morado y azul que el tipo de letra sea el de
+evangelion y que sea mas sencillo de usar no en lista quiero que ordenes por etiquetas agrega un filro para poder
+buscar mejor entrecientos de carros y quiero haya filtros por todo asi seria mas facil de encontrar y agrega
+animaciones dinamicas con tematica de carros
+```
+
 **[COMPLETAR]** con los demás prompts que uses, por ejemplo para pedir cambios o explicaciones.
 
 ## 4. Partes asistidas por IA
-Todo el código inicial del repositorio lo generó la IA: `backend/`, `frontend/src/app/`, `bd.sql`, `base.sql`, `colecciones/` y `README.md`.
+Todo el código inicial del repositorio lo generó la IA, incluido el rediseño del frontend (tablero por etiquetas, filtros y animaciones), las vistas y comentarios de `bd.sql`, `datos-masivos.sql` y la conexión de DBeaver: `backend/`, `frontend/src/app/`, `bd.sql`, `base.sql`, `colecciones/` y `README.md`.
 El esqueleto del frontend lo creó el comando oficial `ng new` de Angular CLI 22.
 
 ## 5. Qué modifiqué del código generado (ejemplo concreto)
@@ -57,6 +66,16 @@ Causa: los hilos del servidor HTTP de JAX-WS usan el classloader del sistema. De
 no ve `jaxb-runtime`, y el contexto JAXB del Fault se crea recién en ese hilo, cuando ocurre el primer error.
 Corrección: crear el endpoint con `Endpoint.create(...)` y asignarle un `Executor` cuyos hilos usan el classloader de
 la aplicación (`SoapConfig.hilosConClassLoaderDeSpring()`). Después de eso, SoapUI y curl reciben el `<S:Fault>` correcto.
+
+**Tipografía:** se pidió "la letra de Evangelion". Esa fuente (Matisse EB, de Fontworks) es comercial y la IA no puede
+incluirla. Se usó Shippori Mincho B1 ExtraBold, una fuente libre parecida, y el CSS deja Matisse EB como primera opción
+por si está instalada.
+
+**Pruebas en el navegador del rediseño:**
+- Las tarjetas no se veían en la primera captura. No era un error: la captura se tomó durante la animación de entrada.
+- Los autos de la carretera aparecían amontonados a la izquierda antes de que empezara su animación. Se corrigió con `animation-fill-mode: both`.
+- Los campos de fecha se salían del panel de filtros. Se pusieron uno debajo del otro.
+- Había 1px de desplazamiento horizontal en el móvil. Se corrigió con `overflow-x: clip`.
 
 Otra limitación: la IA generó la configuración para Java 21, pero el JDK por defecto de la máquina era el 27, que Spring Boot 3.5
 no soporta oficialmente. Se agregó `.mise.toml` y una nota en el README.

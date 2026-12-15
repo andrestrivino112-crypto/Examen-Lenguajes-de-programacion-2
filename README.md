@@ -36,6 +36,23 @@ psql -h localhost -U postgres -d parqueadero -f bd.sql     # tablas del módulo 
 ```
 `bd.sql` se puede volver a ejecutar cuando quieras: borra y crea de nuevo las tablas del módulo.
 
+**Opcional: 300 tickets de prueba** para probar los filtros con cientos de autos:
+```bash
+psql -h localhost -U postgres -d parqueadero -f datos-masivos.sql
+```
+Para volver a la semilla de 5 registros (la que pide el examen), ejecuta otra vez `bd.sql`.
+
+### Ver la base en DBeaver
+Ya existe la conexión **"Parqueadero (examen LP2)"** (localhost:5432, base `parqueadero`, usuario `postgres`).
+Si la creas a mano: *Nueva conexión → PostgreSQL → Host `localhost`, Base `parqueadero`, Usuario `postgres`*.
+
+Qué mirar:
+- `Schemas → public → Tables`: `tipo_vehiculo`, `ticket`, `usuario`. Las columnas tienen descripciones (`COMMENT ON`).
+- `ticket → pestaña ER Diagram`: muestra la relación FK con `tipo_vehiculo`.
+- `Views → v_ticket_detalle`: cada ticket con el nombre del tipo y el valor a pagar.
+- `Views → v_resumen_por_tipo`: total, abiertos, cerrados y valor por tipo de vehículo.
+- Si no aparece algo nuevo, pulsa **F5** sobre la conexión.
+
 ### Backend
 ```bash
 cd backend
@@ -49,6 +66,26 @@ cd frontend
 npm install
 npm start          # http://localhost:4200
 ```
+
+### Frontend: cómo se usa
+- **Tablero por etiquetas** (no es una tabla): los tickets son tarjetas agrupadas por *Estado*, *Tipo*, *Día* o *Provincia*. Cada grupo se puede plegar y muestra 12 tarjetas, con el botón *Mostrar más* para ver el resto.
+- **Filtros** (panel izquierdo; se combinan entre sí):
+  - búsqueda por placa o código;
+  - estado y tipo de vehículo (chips con contador);
+  - provincia (letra inicial de la placa);
+  - rango de fecha de ingreso, con atajos *Hoy*, *7 días* y *30 días*;
+  - rango de horas y de valor a pagar;
+  - orden (más reciente, más antiguo, placa, código, mayor valor, más horas).
+- Los filtros activos aparecen como etiquetas que se quitan con un clic. Se conservan al ir a editar y volver.
+- **Estilo**: terminal de control oscura sin esquinas redondeadas. Colores cálidos (naranja y ámbar) con verde, morado y azul. Títulos en Shippori Mincho B1 y datos en Share Tech Mono; las dos fuentes están incluidas, así que funciona sin internet.
+  La tipografía original de Evangelion (Matisse EB) es comercial y no se incluye. Si está instalada en el equipo, el CSS la usa primero.
+- **Animaciones con autos**:
+  - una carretera con autos bajo la barra superior;
+  - una pluma de parqueadero que se levanta al iniciar sesión;
+  - las tarjetas entran como autos que se estacionan;
+  - un auto que entra a su cajón al guardar;
+  - un velocímetro con el porcentaje de tickets abiertos.
+  Se desactivan si el sistema operativo pide reducir movimiento.
 
 ### Pruebas unitarias
 ```bash
@@ -147,7 +184,9 @@ frontend/src/app/
 ├── core/                        auth.service (sesión JWT), auth.interceptor (Bearer + 401), auth.guard, ApiError
 └── features/
     ├── login/
-    └── tickets/                 data/ (servicios HTTP), ticket-list/, ticket-form/ (formulario reactivo)
+    └── tickets/                 data/ (servicios HTTP y ticket-filtros.ts: filtros, orden y agrupación como funciones puras),
+                                 ticket-list/ (tablero), ticket-form/ (formulario reactivo)
+shared/                          auto (SVG animado), medidor (velocímetro)
 ```
 
 ### Tres capas
