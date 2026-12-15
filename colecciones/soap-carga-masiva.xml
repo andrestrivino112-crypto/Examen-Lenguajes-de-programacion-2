@@ -2,14 +2,16 @@
    <soapenv:Header/>
    <soapenv:Body>
       <soap:registrarTicketsMasivo>
-         <!-- válido -->
-         <ticket><codigo>TK-6001</codigo><placa>PQR-6001</placa><fechaIngreso>2026-12-15T08:00:00</fechaIngreso><horas>2.5</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
-         <!-- válido -->
-         <ticket><codigo>TK-6002</codigo><placa>GQR-6002</placa><fechaIngreso>2026-12-15T09:15:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>2</tipoVehiculoId></ticket>
-         <!-- 409: PBA-1234 ya tiene un ticket ABIERTO -->
-         <ticket><codigo>TK-6003</codigo><placa>PBA-1234</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
-         <!-- 400: formato de placa y horas -->
-         <ticket><codigo>TK-6004</codigo><placa>abc-12</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>30</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
+         <!-- 0: automóvil válido → registrado (el servidor le asigna el código) -->
+         <ticket><placa>PQR-6001</placa><fechaIngreso>2026-12-15T08:00:00</fechaIngreso><horas>2.5</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
+         <!-- 1: bicicleta SIN placa → registrada -->
+         <ticket><fechaIngreso>2026-12-15T09:15:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>5</tipoVehiculoId></ticket>
+         <!-- 2: PBA-1234 ya tiene un ticket ABIERTO → 409 -->
+         <ticket><placa>PBA-1234</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
+         <!-- 3: placa y horas inválidas → 400 -->
+         <ticket><placa>abc-12</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>30</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>
+         <!-- 4: bicicleta con placa → 400 -->
+         <ticket><placa>PZZ-6005</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>1</horas><estado>CERRADO</estado><tipoVehiculoId>5</tipoVehiculoId></ticket>
       </soap:registrarTicketsMasivo>
    </soapenv:Body>
 </soapenv:Envelope>

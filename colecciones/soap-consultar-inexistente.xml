@@ -2,7 +2,7 @@
    <soapenv:Header/>
    <soapenv:Body>
       <soap:consultarTicketPorCodigo>
-         <codigo>TK-9999</codigo>
+         <codigo>TK-999999</codigo>
       </soap:consultarTicketPorCodigo>
    </soapenv:Body>
 </soapenv:Envelope>

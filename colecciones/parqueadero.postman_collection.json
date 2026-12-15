@@ -226,6 +226,64 @@
           }
         },
         {
+          "name": "Buscar por código TK-000001 → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/codigo/TK-000001",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "codigo",
+                "TK-000001"
+              ]
+            },
+            "description": "El código lo genera la BD y sirve para buscar.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar por número (3 = TK-000003) → 200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/codigo/3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "codigo",
+                "3"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "Crear ticket → 201 + Location",
           "request": {
             "method": "POST",
@@ -247,7 +305,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"TK-0006\",\n  \"placa\": \"ABC-1234\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 1.5,\n  \"estado\": \"ABIERTO\",\n  \"tipoVehiculoId\": 1\n}",
+              "raw": "{\n  \"placa\": \"ABC-1234\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 1.5,\n  \"estado\": \"ABIERTO\",\n  \"tipoVehiculoId\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -302,7 +360,48 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"TK-0006\",\n  \"placa\": \"ABC-1234\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 2.25,\n  \"estado\": \"CERRADO\",\n  \"tipoVehiculoId\": 1\n}",
+              "raw": "{\n  \"placa\": \"ABC-1234\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 2.25,\n  \"estado\": \"CERRADO\",\n  \"tipoVehiculoId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Crear bicicleta SIN placa → 201 (código automático)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "description": "Bicicleta (tipo 5, requiere_placa = false): no lleva placa. La respuesta trae el código asignado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 1,\n  \"estado\": \"ABIERTO\",\n  \"tipoVehiculoId\": 5\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -376,7 +475,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"X1\",\n  \"placa\": \"abc-12\",\n  \"fechaIngreso\": \"2030-01-01T00:00:00\",\n  \"horas\": 30,\n  \"estado\": \"ABIERTO\"\n}",
+              "raw": "{\n  \"placa\": \"abc-12\",\n  \"fechaIngreso\": \"2030-01-01T00:00:00\",\n  \"horas\": 30,\n  \"estado\": \"ABIERTO\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -417,7 +516,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"TK-0006\",\n  \"placa\": \"ABC-1234\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 1.5,\n  \"estado\": \"PERDIDO\",\n  \"tipoVehiculoId\": 1\n}",
+              "raw": "{\n  \"placa\": \"ABC-1234\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 1.5,\n  \"estado\": \"PERDIDO\",\n  \"tipoVehiculoId\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -465,6 +564,145 @@
           }
         },
         {
+          "name": "400 · Automóvil sin placa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 1,\n  \"estado\": \"CERRADO\",\n  \"tipoVehiculoId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 · Bicicleta con placa",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/tickets",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"placa\": \"ABC-5555\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 1,\n  \"estado\": \"CERRADO\",\n  \"tipoVehiculoId\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 · Código con formato inválido",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/codigo/ABC",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "codigo",
+                "ABC"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 · id negativo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "-1"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "409 · Placa con ticket ABIERTO (regla de negocio)",
           "request": {
             "method": "POST",
@@ -486,7 +724,7 @@
             "description": "PBA-1234 ya tiene el ticket TK-0003 ABIERTO en la semilla.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"TK-0007\",\n  \"placa\": \"PBA-1234\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 0,\n  \"estado\": \"ABIERTO\",\n  \"tipoVehiculoId\": 1\n}",
+              "raw": "{\n  \"placa\": \"PBA-1234\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 0,\n  \"estado\": \"ABIERTO\",\n  \"tipoVehiculoId\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -528,7 +766,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"TK-0001\",\n  \"placa\": \"PBA-1234\",\n  \"fechaIngreso\": \"2026-12-14T08:15:00\",\n  \"horas\": 2.5,\n  \"estado\": \"ABIERTO\",\n  \"tipoVehiculoId\": 1\n}",
+              "raw": "{\n  \"placa\": \"PBA-1234\",\n  \"fechaIngreso\": \"2026-12-14T08:15:00\",\n  \"horas\": 2.5,\n  \"estado\": \"ABIERTO\",\n  \"tipoVehiculoId\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -548,7 +786,7 @@
           }
         },
         {
-          "name": "409 · Código duplicado",
+          "name": "400 · Enviar \"codigo\" (lo genera el sistema)",
           "request": {
             "method": "POST",
             "header": [
@@ -566,10 +804,10 @@
                 "tickets"
               ]
             },
-            "description": "",
+            "description": "El JSON no admite el campo codigo: el servidor responde 400 y no deja elegirlo.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"TK-0001\",\n  \"placa\": \"XYZ-1111\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 0,\n  \"estado\": \"CERRADO\",\n  \"tipoVehiculoId\": 1\n}",
+              "raw": "{\n  \"codigo\": \"TK-000001\",\n  \"placa\": \"XYZ-1111\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 0,\n  \"estado\": \"CERRADO\",\n  \"tipoVehiculoId\": 1\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -617,6 +855,35 @@
           }
         },
         {
+          "name": "404 · Código inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/tickets/codigo/TK-999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "tickets",
+                "codigo",
+                "TK-999999"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenOperador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
           "name": "404 · Tipo de vehículo inexistente",
           "request": {
             "method": "POST",
@@ -638,7 +905,7 @@
             "description": "",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"codigo\": \"TK-0008\",\n  \"placa\": \"ZZZ-0008\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 1.5,\n  \"estado\": \"ABIERTO\",\n  \"tipoVehiculoId\": 999\n}",
+              "raw": "{\n  \"placa\": \"ZZZ-0008\",\n  \"fechaIngreso\": \"2026-12-15T09:00:00\",\n  \"horas\": 1.5,\n  \"estado\": \"ABIERTO\",\n  \"tipoVehiculoId\": 999\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -711,7 +978,7 @@
       "name": "3. SOAP",
       "item": [
         {
-          "name": "SOAP · consultarTicketPorCodigo existente (TK-0001)",
+          "name": "SOAP · consultarTicketPorCodigo existente (TK-000001)",
           "request": {
             "method": "POST",
             "auth": {
@@ -729,7 +996,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:soap=\"http://parqueadero.itq.edu.ec/soap\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <soap:consultarTicketPorCodigo>\n         <codigo>TK-0001</codigo>\n      </soap:consultarTicketPorCodigo>\n   </soapenv:Body>\n</soapenv:Envelope>",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:soap=\"http://parqueadero.itq.edu.ec/soap\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <soap:consultarTicketPorCodigo>\n         <codigo>TK-000001</codigo>\n      </soap:consultarTicketPorCodigo>\n   </soapenv:Body>\n</soapenv:Envelope>",
               "options": {
                 "raw": {
                   "language": "xml"
@@ -763,7 +1030,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:soap=\"http://parqueadero.itq.edu.ec/soap\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <soap:consultarTicketPorCodigo>\n         <codigo>TK-9999</codigo>\n      </soap:consultarTicketPorCodigo>\n   </soapenv:Body>\n</soapenv:Envelope>",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:soap=\"http://parqueadero.itq.edu.ec/soap\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <soap:consultarTicketPorCodigo>\n         <codigo>TK-999999</codigo>\n      </soap:consultarTicketPorCodigo>\n   </soapenv:Body>\n</soapenv:Envelope>",
               "options": {
                 "raw": {
                   "language": "xml"
@@ -779,7 +1046,7 @@
           }
         },
         {
-          "name": "SOAP · registrarTicketsMasivo (Basic operador) → 2 registrados, 2 rechazados",
+          "name": "SOAP · registrarTicketsMasivo (Basic operador) → 2 registrados, 3 rechazados",
           "request": {
             "method": "POST",
             "auth": {
@@ -809,7 +1076,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:soap=\"http://parqueadero.itq.edu.ec/soap\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <soap:registrarTicketsMasivo>\n         <!-- válido -->\n         <ticket><codigo>TK-6001</codigo><placa>PQR-6001</placa><fechaIngreso>2026-12-15T08:00:00</fechaIngreso><horas>2.5</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n         <!-- válido -->\n         <ticket><codigo>TK-6002</codigo><placa>GQR-6002</placa><fechaIngreso>2026-12-15T09:15:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>2</tipoVehiculoId></ticket>\n         <!-- 409: PBA-1234 ya tiene un ticket ABIERTO -->\n         <ticket><codigo>TK-6003</codigo><placa>PBA-1234</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n         <!-- 400: formato de placa y horas -->\n         <ticket><codigo>TK-6004</codigo><placa>abc-12</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>30</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n      </soap:registrarTicketsMasivo>\n   </soapenv:Body>\n</soapenv:Envelope>",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:soap=\"http://parqueadero.itq.edu.ec/soap\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <soap:registrarTicketsMasivo>\n         <!-- 0: automóvil válido → registrado (el servidor le asigna el código) -->\n         <ticket><placa>PQR-6001</placa><fechaIngreso>2026-12-15T08:00:00</fechaIngreso><horas>2.5</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n         <!-- 1: bicicleta SIN placa → registrada -->\n         <ticket><fechaIngreso>2026-12-15T09:15:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>5</tipoVehiculoId></ticket>\n         <!-- 2: PBA-1234 ya tiene un ticket ABIERTO → 409 -->\n         <ticket><placa>PBA-1234</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n         <!-- 3: placa y horas inválidas → 400 -->\n         <ticket><placa>abc-12</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>30</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n         <!-- 4: bicicleta con placa → 400 -->\n         <ticket><placa>PZZ-6005</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>1</horas><estado>CERRADO</estado><tipoVehiculoId>5</tipoVehiculoId></ticket>\n      </soap:registrarTicketsMasivo>\n   </soapenv:Body>\n</soapenv:Envelope>",
               "options": {
                 "raw": {
                   "language": "xml"
@@ -843,7 +1110,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:soap=\"http://parqueadero.itq.edu.ec/soap\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <soap:registrarTicketsMasivo>\n         <!-- válido -->\n         <ticket><codigo>TK-6001</codigo><placa>PQR-6001</placa><fechaIngreso>2026-12-15T08:00:00</fechaIngreso><horas>2.5</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n         <!-- válido -->\n         <ticket><codigo>TK-6002</codigo><placa>GQR-6002</placa><fechaIngreso>2026-12-15T09:15:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>2</tipoVehiculoId></ticket>\n         <!-- 409: PBA-1234 ya tiene un ticket ABIERTO -->\n         <ticket><codigo>TK-6003</codigo><placa>PBA-1234</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n         <!-- 400: formato de placa y horas -->\n         <ticket><codigo>TK-6004</codigo><placa>abc-12</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>30</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n      </soap:registrarTicketsMasivo>\n   </soapenv:Body>\n</soapenv:Envelope>",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:soap=\"http://parqueadero.itq.edu.ec/soap\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <soap:registrarTicketsMasivo>\n         <!-- 0: automóvil válido → registrado (el servidor le asigna el código) -->\n         <ticket><placa>PQR-6001</placa><fechaIngreso>2026-12-15T08:00:00</fechaIngreso><horas>2.5</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n         <!-- 1: bicicleta SIN placa → registrada -->\n         <ticket><fechaIngreso>2026-12-15T09:15:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>5</tipoVehiculoId></ticket>\n         <!-- 2: PBA-1234 ya tiene un ticket ABIERTO → 409 -->\n         <ticket><placa>PBA-1234</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>0</horas><estado>ABIERTO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n         <!-- 3: placa y horas inválidas → 400 -->\n         <ticket><placa>abc-12</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>30</horas><estado>CERRADO</estado><tipoVehiculoId>1</tipoVehiculoId></ticket>\n         <!-- 4: bicicleta con placa → 400 -->\n         <ticket><placa>PZZ-6005</placa><fechaIngreso>2026-12-15T09:30:00</fechaIngreso><horas>1</horas><estado>CERRADO</estado><tipoVehiculoId>5</tipoVehiculoId></ticket>\n      </soap:registrarTicketsMasivo>\n   </soapenv:Body>\n</soapenv:Envelope>",
               "options": {
                 "raw": {
                   "language": "xml"
