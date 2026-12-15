@@ -5,6 +5,8 @@
 -- =====================================================================
 BEGIN;
 
+DROP VIEW IF EXISTS v_resumen_por_tipo;
+DROP VIEW IF EXISTS v_ticket_detalle;
 DROP TABLE IF EXISTS ticket;
 DROP TABLE IF EXISTS tipo_vehiculo;
 
@@ -48,6 +50,50 @@ CREATE UNIQUE INDEX ux_ticket_placa_abierto ON ticket (placa) WHERE estado = 'AB
 CREATE INDEX ix_ticket_tipo_vehiculo ON ticket (tipo_vehiculo_id);
 
 -- ---------------------------------------------------------------------
+-- Comentarios: DBeaver y pgAdmin los muestran como descripción de tablas y columnas
+-- ---------------------------------------------------------------------
+COMMENT ON TABLE  tipo_vehiculo             IS 'Catálogo de tipos de vehículo con su tarifa por hora';
+COMMENT ON COLUMN tipo_vehiculo.nombre      IS 'Nombre único del tipo (Automóvil, Motocicleta...)';
+COMMENT ON COLUMN tipo_vehiculo.tarifa_hora IS 'Tarifa en USD por hora, mayor que 0';
+
+COMMENT ON TABLE  ticket                  IS 'Tickets de ingreso y salida de vehículos del parqueadero';
+COMMENT ON COLUMN ticket.codigo           IS 'Código único con formato TK-0001';
+COMMENT ON COLUMN ticket.placa            IS 'Placa con formato AAA-1234';
+COMMENT ON COLUMN ticket.fecha_ingreso    IS 'Fecha y hora de ingreso del vehículo';
+COMMENT ON COLUMN ticket.horas            IS 'Horas de permanencia, entre 0 y 24';
+COMMENT ON COLUMN ticket.estado           IS 'ABIERTO (vehículo dentro) o CERRADO (ya salió)';
+COMMENT ON COLUMN ticket.tipo_vehiculo_id IS 'FK a tipo_vehiculo';
+
+-- ---------------------------------------------------------------------
+-- Vistas de consulta (para revisar los datos en DBeaver; la aplicación no las usa)
+-- ---------------------------------------------------------------------
+CREATE VIEW v_ticket_detalle AS
+SELECT t.id,
+       t.codigo,
+       t.placa,
+       t.fecha_ingreso,
+       t.horas,
+       t.estado,
+       tv.nombre                              AS tipo_vehiculo,
+       tv.tarifa_hora,
+       ROUND(t.horas * tv.tarifa_hora, 2)     AS valor_pagar
+FROM ticket t
+JOIN tipo_vehiculo tv ON tv.id = t.tipo_vehiculo_id;
+COMMENT ON VIEW v_ticket_detalle IS 'Ticket con el nombre del tipo de vehículo y el valor a pagar';
+
+CREATE VIEW v_resumen_por_tipo AS
+SELECT tv.nombre                                              AS tipo_vehiculo,
+       COUNT(t.id)                                            AS total_tickets,
+       COUNT(t.id) FILTER (WHERE t.estado = 'ABIERTO')        AS abiertos,
+       COUNT(t.id) FILTER (WHERE t.estado = 'CERRADO')        AS cerrados,
+       COALESCE(SUM(ROUND(t.horas * tv.tarifa_hora, 2)), 0)   AS valor_total
+FROM tipo_vehiculo tv
+LEFT JOIN ticket t ON t.tipo_vehiculo_id = tv.id
+GROUP BY tv.id, tv.nombre
+ORDER BY tv.nombre;
+COMMENT ON VIEW v_resumen_por_tipo IS 'Cantidad de tickets y valor total por tipo de vehículo';
+
+-- ---------------------------------------------------------------------
 -- Semilla: 5 registros por tabla
 -- ---------------------------------------------------------------------
 INSERT INTO tipo_vehiculo (nombre, tarifa_hora) VALUES
@@ -72,6 +118,4 @@ INSERT INTO ticket (codigo, placa, fecha_ingreso, horas, estado, tipo_vehiculo_i
 COMMIT;
 
 -- Verificación rápida
-SELECT t.codigo, t.placa, t.estado, t.horas, tv.nombre AS tipo, tv.tarifa_hora
-FROM ticket t JOIN tipo_vehiculo tv ON tv.id = t.tipo_vehiculo_id
-ORDER BY t.id;
+SELECT codigo, placa, estado, horas, tipo_vehiculo, valor_pagar FROM v_ticket_detalle ORDER BY id;
