@@ -1,40 +1,59 @@
-<section class="login">
-  <form class="card login__card" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
-    <div class="login__brand">
-      <span class="login__logo">P</span>
+<section class="login" [class.login--abierta]="plumaAbierta()">
+  <form class="panel login__caja barrido" [formGroup]="form" (ngSubmit)="ingresar()" novalidate>
+    <div class="peligro"></div>
+    <div class="login__cuerpo">
       <div>
-        <h1>Parqueadero</h1>
-        <p class="muted">Control de tickets</p>
+        <span class="jp">認証 · ACCESO AL SISTEMA</span>
+        <h1 class="titulo-eva">
+          <span class="titulo-eva__grande">PARQUEADERO</span>
+          <span class="titulo-eva__chico">CONTROL DE TICKETS</span>
+        </h1>
+      </div>
+
+      <div class="login__escena" aria-hidden="true">
+        <app-auto [color]="plumaAbierta() ? 'var(--green)' : 'var(--orange)'" [ancho]="104" [rodando]="plumaAbierta()" />
+        <div class="login__pluma"></div>
+        <div class="login__cabina"></div>
+      </div>
+
+      @if (sesionExpirada) {
+        <div class="alerta alerta--aviso">
+          <div class="alerta__codigo">401</div>
+          <div class="alerta__texto"><small>Aviso</small>Su sesión expiró. Ingrese nuevamente.</div>
+        </div>
+      }
+      @if (error(); as e) {
+        <div class="alerta alerta--peligro">
+          <div class="alerta__codigo">{{ e.status || 'ERR' }}</div>
+          <div class="alerta__texto"><small>Acceso denegado</small>{{ e.mensaje }}</div>
+        </div>
+      }
+
+      <label class="campo">
+        <span class="campo__label">Usuario <b>*</b></span>
+        <input formControlName="username" autocomplete="username" [class.es-invalido]="form.controls.username.touched && form.controls.username.invalid" />
+        @if (form.controls.username.touched && form.controls.username.hasError('required')) {
+          <small class="campo__error">El usuario es obligatorio</small>
+        }
+      </label>
+
+      <label class="campo">
+        <span class="campo__label">Contraseña <b>*</b></span>
+        <input type="password" formControlName="password" autocomplete="current-password" [class.es-invalido]="form.controls.password.touched && form.controls.password.invalid" />
+        @if (form.controls.password.touched && form.controls.password.hasError('required')) {
+          <small class="campo__error">La contraseña es obligatoria</small>
+        }
+      </label>
+
+      <button class="btn btn--solido btn--bloque" type="submit" [disabled]="form.invalid || enviando()">
+        {{ plumaAbierta() ? 'Acceso concedido' : enviando() ? 'Verificando…' : 'Ingresar' }}
+      </button>
+
+      <div class="login__usuarios">
+        Usuarios de prueba<br />
+        <b>admin / admin123</b> · rol ADMIN (puede eliminar)<br />
+        <b>operador / operador123</b> · rol OPERADOR
       </div>
     </div>
-
-    @if (sesionExpirada) {
-      <div class="alert alert--warn">Su sesión expiró. Ingrese nuevamente.</div>
-    }
-    @if (error()) {
-      <div class="alert alert--error">{{ error() }}</div>
-    }
-
-    <label class="field">
-      <span>Usuario</span>
-      <input formControlName="username" autocomplete="username" />
-      @if (form.controls.username.touched && form.controls.username.hasError('required')) {
-        <small class="field__error">El usuario es obligatorio</small>
-      }
-    </label>
-
-    <label class="field">
-      <span>Contraseña</span>
-      <input type="password" formControlName="password" autocomplete="current-password" />
-      @if (form.controls.password.touched && form.controls.password.hasError('required')) {
-        <small class="field__error">La contraseña es obligatoria</small>
-      }
-    </label>
-
-    <button class="btn btn--primary btn--block" type="submit" [disabled]="form.invalid || enviando()">
-      {{ enviando() ? 'Ingresando…' : 'Ingresar' }}
-    </button>
-
-    <p class="muted small">Usuarios de prueba: <b>admin / admin123</b> (ADMIN) · <b>operador / operador123</b> (OPERADOR)</p>
   </form>
 </section>

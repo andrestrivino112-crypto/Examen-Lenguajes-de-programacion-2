@@ -14,6 +14,7 @@ import { ApiError, mensajeDeError } from '../../../core/models/api-error';
 import { EstadoTicket, TicketRequest, TipoVehiculo } from '../data/ticket.models';
 import { TicketService } from '../data/ticket.service';
 import { TipoVehiculoService } from '../data/tipo-vehiculo.service';
+import { Auto } from '../../../shared/auto/auto';
 
 /** La fecha de ingreso no puede estar en el futuro (misma regla que @PastOrPresent del back). */
 function noFutura(control: AbstractControl): ValidationErrors | null {
@@ -29,7 +30,7 @@ function ahoraLocal(): string {
 
 @Component({
   selector: 'app-ticket-form',
-  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe],
+  imports: [ReactiveFormsModule, RouterLink, CurrencyPipe, Auto],
   templateUrl: './ticket-form.html',
 })
 export class TicketForm implements OnInit {
@@ -43,7 +44,9 @@ export class TicketForm implements OnInit {
 
   protected readonly tipos = signal<TipoVehiculo[]>([]);
   protected readonly guardando = signal(false);
-  protected readonly errorGeneral = signal<string | null>(null);
+  protected readonly errorGeneral = signal<{ status: number; mensaje: string } | null>(null);
+  /** Texto de la animación "estacionando" que se muestra al guardar con éxito. */
+  protected readonly guardado = signal<string | null>(null);
   protected readonly estados: EstadoTicket[] = ['ABIERTO', 'CERRADO'];
 
   protected readonly form = this.fb.group({
@@ -71,7 +74,7 @@ export class TicketForm implements OnInit {
   ngOnInit(): void {
     this.tipoService.listar().subscribe({
       next: (lista) => this.tipos.set(lista),
-      error: (err) => this.errorGeneral.set(mensajeDeError(err)),
+      error: (err) => this.errorGeneral.set({ status: err.status, mensaje: mensajeDeError(err) }),
     });
 
     if (this.esEdicion) {
@@ -85,7 +88,7 @@ export class TicketForm implements OnInit {
             estado: t.estado,
             tipoVehiculoId: t.tipoVehiculoId,
           }),
-        error: (err) => this.errorGeneral.set(mensajeDeError(err)),
+        error: (err) => this.errorGeneral.set({ status: err.status, mensaje: mensajeDeError(err) }),
       });
     }
   }
@@ -126,7 +129,10 @@ export class TicketForm implements OnInit {
       : this.ticketService.crear(datos);
 
     peticion.subscribe({
-      next: () => this.router.navigate(['/tickets']),
+      next: (t) => {
+        this.guardado.set(`${this.esEdicion ? 'Ticket actualizado' : 'Ticket registrado'} · ${t.placa}`);
+        setTimeout(() => this.router.navigate(['/tickets']), 1300);
+      },
       error: (err: HttpErrorResponse) => this.mostrarErroresDelBack(err),
     });
   }
@@ -142,6 +148,6 @@ export class TicketForm implements OnInit {
         control?.markAsTouched();
       }
     }
-    this.errorGeneral.set(`Error ${err.status}: ${mensajeDeError(err)}`);
+    this.errorGeneral.set({ status: err.status, mensaje: mensajeDeError(err) });
   }
 }

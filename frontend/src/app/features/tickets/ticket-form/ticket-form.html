@@ -1,23 +1,33 @@
-<section class="page page--narrow">
-  <header class="page__header">
+<section class="pagina-form">
+  <header class="pagina-form__cabecera">
     <div>
-      <h2>{{ esEdicion ? 'Editar ticket' : 'Nuevo ticket' }}</h2>
-      <p class="muted">Los campos con * son obligatorios.</p>
+      <span class="jp">{{ esEdicion ? '編集 · EDICIÓN' : '新規登録 · REGISTRO' }}</span>
+      <h2 class="titulo-eva">
+        <span class="titulo-eva__grande">{{ esEdicion ? 'EDITAR TICKET' : 'NUEVO TICKET' }}</span>
+        <span class="titulo-eva__chico">INGRESO DE VEHÍCULO AL PARQUEADERO</span>
+      </h2>
     </div>
-    <a class="btn btn--ghost" routerLink="/tickets">← Volver</a>
+    <a class="btn btn--chico" routerLink="/tickets">← Volver al tablero</a>
   </header>
 
-  @if (errorGeneral()) {
-    <div class="alert alert--error">{{ errorGeneral() }}</div>
+  @if (errorGeneral(); as e) {
+    <div class="alerta alerta--peligro">
+      <div class="alerta__codigo">{{ e.status || 'ERR' }}</div>
+      <div class="alerta__texto">
+        <small>{{ e.status === 409 ? 'Regla de negocio · 警告' : e.status === 400 ? 'Datos inválidos · 警告' : 'Error · 警告' }}</small>
+        {{ e.mensaje }}
+      </div>
+    </div>
   }
 
-  <form class="card form" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
-    <div class="form__grid">
-      <label class="field">
-        <span>Código *</span>
-        <input formControlName="codigo" placeholder="TK-0001" maxlength="7" (input)="aMayusculas('codigo')" [class.is-invalid]="invalido('codigo')" />
+  <form class="panel barrido" [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <div class="peligro"></div>
+    <div class="form__rejilla">
+      <label class="campo">
+        <span class="campo__label">Código <b>*</b></span>
+        <input formControlName="codigo" placeholder="TK-0001" maxlength="7" (input)="aMayusculas('codigo')" [class.es-invalido]="invalido('codigo')" />
         @if (invalido('codigo')) {
-          <small class="field__error">
+          <small class="campo__error">
             @if (form.controls.codigo.hasError('required')) { El código es obligatorio }
             @else if (form.controls.codigo.hasError('pattern')) { Formato TK-0001 (TK- y 4 dígitos) }
             @else { {{ form.controls.codigo.getError('server') }} }
@@ -25,11 +35,11 @@
         }
       </label>
 
-      <label class="field">
-        <span>Placa *</span>
-        <input formControlName="placa" placeholder="PBA-1234" maxlength="8" (input)="aMayusculas('placa')" [class.is-invalid]="invalido('placa')" />
+      <label class="campo">
+        <span class="campo__label">Placa <b>*</b></span>
+        <input formControlName="placa" placeholder="PBA-1234" maxlength="8" (input)="aMayusculas('placa')" [class.es-invalido]="invalido('placa')" />
         @if (invalido('placa')) {
-          <small class="field__error">
+          <small class="campo__error">
             @if (form.controls.placa.hasError('required')) { La placa es obligatoria }
             @else if (form.controls.placa.hasError('pattern')) { Formato AAA-1234 (3 letras, guion, 4 dígitos) }
             @else { {{ form.controls.placa.getError('server') }} }
@@ -37,11 +47,11 @@
         }
       </label>
 
-      <label class="field">
-        <span>Fecha y hora de ingreso *</span>
-        <input type="datetime-local" formControlName="fechaIngreso" [class.is-invalid]="invalido('fechaIngreso')" />
+      <label class="campo">
+        <span class="campo__label">Fecha y hora de ingreso <b>*</b></span>
+        <input type="datetime-local" formControlName="fechaIngreso" [class.es-invalido]="invalido('fechaIngreso')" />
         @if (invalido('fechaIngreso')) {
-          <small class="field__error">
+          <small class="campo__error">
             @if (form.controls.fechaIngreso.hasError('required')) { La fecha de ingreso es obligatoria }
             @else if (form.controls.fechaIngreso.hasError('futura')) { La fecha de ingreso no puede ser futura }
             @else { {{ form.controls.fechaIngreso.getError('server') }} }
@@ -49,11 +59,11 @@
         }
       </label>
 
-      <label class="field">
-        <span>Horas (0 a 24) *</span>
-        <input type="number" formControlName="horas" min="0" max="24" step="0.25" [class.is-invalid]="invalido('horas')" />
+      <label class="campo">
+        <span class="campo__label">Horas (0 a 24) <b>*</b></span>
+        <input type="number" formControlName="horas" min="0" max="24" step="0.25" [class.es-invalido]="invalido('horas')" />
         @if (invalido('horas')) {
-          <small class="field__error">
+          <small class="campo__error">
             @if (form.controls.horas.hasError('required')) { Las horas son obligatorias }
             @else if (form.controls.horas.hasError('min')) { No pueden ser negativas }
             @else if (form.controls.horas.hasError('max')) { No pueden superar 24 }
@@ -63,47 +73,65 @@
         }
       </label>
 
-      <label class="field">
-        <span>Tipo de vehículo *</span>
-        <select formControlName="tipoVehiculoId" [class.is-invalid]="invalido('tipoVehiculoId')">
+      <label class="campo">
+        <span class="campo__label">Tipo de vehículo <b>*</b></span>
+        <select formControlName="tipoVehiculoId" [class.es-invalido]="invalido('tipoVehiculoId')">
           <option [ngValue]="null" disabled>Seleccione…</option>
           @for (tipo of tipos(); track tipo.id) {
-            <option [ngValue]="tipo.id">{{ tipo.nombre }} — {{ tipo.tarifaHora | currency: 'USD' }}/h</option>
+            <option [ngValue]="tipo.id">{{ tipo.nombre }} · {{ tipo.tarifaHora | currency: 'USD' }}/h</option>
           }
         </select>
         @if (invalido('tipoVehiculoId')) {
-          <small class="field__error">
+          <small class="campo__error">
             @if (form.controls.tipoVehiculoId.hasError('required')) { Seleccione un tipo de vehículo }
             @else { {{ form.controls.tipoVehiculoId.getError('server') }} }
           </small>
         }
       </label>
 
-      <label class="field">
-        <span>Estado *</span>
-        <select formControlName="estado" [class.is-invalid]="invalido('estado')">
+      <div class="campo">
+        <span class="campo__label">Estado <b>*</b></span>
+        <div class="selector-estado" role="radiogroup" aria-label="Estado">
           @for (e of estados; track e) {
-            <option [ngValue]="e">{{ e }}</option>
+            <label>
+              <input type="radio" formControlName="estado" [value]="e" />
+              <span>{{ e === 'ABIERTO' ? '● ' : '■ ' }}{{ e }}</span>
+            </label>
           }
-        </select>
+        </div>
+        <small class="form__ayuda">ABIERTO = el vehículo está dentro. Una placa solo puede tener un ticket ABIERTO.</small>
         @if (invalido('estado')) {
-          <small class="field__error">{{ form.controls.estado.getError('server') ?? 'Seleccione un estado' }}</small>
+          <small class="campo__error">{{ form.controls.estado.getError('server') ?? 'Seleccione un estado' }}</small>
         }
-      </label>
+      </div>
     </div>
 
-    <div class="form__footer">
-      <span class="muted">
-        @if (valorEstimado() !== null) {
-          Valor a pagar: <b>{{ valorEstimado() | currency: 'USD' }}</b>
-        }
-      </span>
-      <div class="form__buttons">
-        <a class="btn btn--ghost" routerLink="/tickets">Cancelar</a>
-        <button class="btn btn--primary" type="submit" [disabled]="form.invalid || guardando()">
+    <div class="form__pie">
+      <div class="form__valor">
+        <span class="campo__label">Valor a pagar</span>
+        <span class="form__valor-num num">{{ valorEstimado() !== null ? (valorEstimado() | currency: 'USD') : '—' }}</span>
+      </div>
+      <div class="form__botones">
+        <a class="btn" routerLink="/tickets">Cancelar</a>
+        <button class="btn btn--solido btn--verde" type="submit" [disabled]="form.invalid || guardando()">
           {{ guardando() ? 'Guardando…' : 'Guardar' }}
         </button>
       </div>
     </div>
   </form>
 </section>
+
+@if (guardado(); as texto) {
+  <div class="estacionando" role="status">
+    <div>
+      <div class="estacionando__escena">
+        <div class="estacionando__cajon"></div>
+        <app-auto color="var(--green)" [ancho]="120" />
+      </div>
+      <div class="estacionando__texto">
+        <span class="jp">登録完了</span>
+        <h3 class="titulo-eva"><span class="titulo-eva__grande">{{ texto }}</span></h3>
+      </div>
+    </div>
+  </div>
+}

@@ -1,72 +1,272 @@
-<section class="page">
-  <header class="page__header">
+<section class="tablero">
+  <!-- ================= CABECERA ================= -->
+  <header class="tablero__cabecera">
     <div>
-      <h2>Tickets</h2>
-      <p class="muted">{{ tickets().length }} registrados · {{ abiertos() }} abiertos</p>
+      <span class="jp">駐車券 · TABLERO DE CONTROL</span>
+      <h2 class="titulo-eva">
+        <span class="titulo-eva__grande">CONTROL DE TICKETS</span>
+        <span class="titulo-eva__chico">VEHÍCULOS REGISTRADOS EN EL PARQUEADERO</span>
+      </h2>
     </div>
-    <a class="btn btn--primary" routerLink="/tickets/nuevo">+ Nuevo ticket</a>
+    <a class="btn btn--solido" routerLink="/tickets/nuevo">+ Nuevo ticket</a>
   </header>
 
+  <!-- ================= ALERTAS ================= -->
   @if (exito()) {
-    <div class="alert alert--ok">{{ exito() }}</div>
+    <div class="alerta alerta--ok">
+      <div class="alerta__codigo">OK</div>
+      <div class="alerta__texto"><small>Operación completada</small>{{ exito() }}</div>
+    </div>
   }
-  @if (error()) {
-    <div class="alert alert--error">{{ error() }}</div>
+  @if (error(); as e) {
+    <div class="alerta alerta--peligro">
+      <div class="alerta__codigo">{{ e.status || 'ERR' }}</div>
+      <div class="alerta__texto">
+        <small>{{ e.status === 403 ? 'Acceso denegado · 警告' : 'Error · 警告' }}</small>{{ e.mensaje }}
+      </div>
+    </div>
   }
 
-  <div class="card">
-    <div class="toolbar">
-      <input
-        class="toolbar__search"
-        placeholder="Buscar por código, placa o tipo…"
-        [value]="filtro()"
-        (input)="filtro.set($any($event.target).value)"
-      />
-      @if (!auth.esAdmin()) {
-        <span class="muted small">Rol OPERADOR: eliminar está reservado al ADMIN (el backend responde 403).</span>
+  <!-- ================= INDICADORES ================= -->
+  <div class="indicadores">
+    <div class="panel indicador">
+      <span class="indicador__titulo">Tickets (según filtros)</span>
+      <span class="indicador__valor num">{{ resumen().total }}</span>
+      <span class="indicador__extra">de {{ tickets().length }} registrados</span>
+    </div>
+    <div class="panel indicador" style="--c: var(--green)">
+      <span class="indicador__titulo">Abiertos · en patio</span>
+      <span class="indicador__valor num">{{ resumen().abiertos }}</span>
+      <span class="indicador__extra">vehículos dentro</span>
+    </div>
+    <div class="panel indicador" style="--c: var(--blue)">
+      <span class="indicador__titulo">Cerrados</span>
+      <span class="indicador__valor num">{{ resumen().cerrados }}</span>
+      <span class="indicador__extra">ya salieron</span>
+    </div>
+    <div class="panel indicador" style="--c: var(--amber)">
+      <span class="indicador__titulo">Valor total</span>
+      <span class="indicador__valor num">{{ resumen().valor | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
+      <span class="indicador__extra">horas × tarifa</span>
+    </div>
+    <div class="panel indicador indicador--medidor">
+      <app-medidor [valor]="resumen().porcentaje" titulo="Tickets abiertos" />
+    </div>
+  </div>
+
+  <div class="tablero__cuerpo">
+    <!-- ================= FILTROS ================= -->
+    <aside class="panel filtros" aria-label="Filtros">
+      <div class="panel__cabecera">
+        <span>Filtros · フィルター</span>
+        @if (cantidadActivos() > 0) {
+          <span class="contador-activos">{{ cantidadActivos() }}</span>
+        }
+      </div>
+
+      <div class="filtros__cuerpo">
+        <div class="filtros__seccion filtros__busqueda">
+          <label class="campo__label" for="buscar">Buscar placa o código</label>
+          <input id="buscar" class="input" placeholder="PBA-1234 · TK-0001" autocomplete="off"
+                 [value]="filtros().texto" (input)="cambiar('texto', texto($event))" />
+          @if (filtros().texto) {
+            <button class="filtros__limpiar-texto" type="button" aria-label="Borrar búsqueda" (click)="cambiar('texto', '')">✕</button>
+          }
+        </div>
+
+        <div class="filtros__seccion">
+          <span class="campo__label">Agrupar por etiqueta</span>
+          <div class="segmentado">
+            @for (a of agrupaciones; track a.valor) {
+              <button type="button" [class.activo]="filtros().agrupar === a.valor" (click)="cambiar('agrupar', a.valor)">{{ a.texto }}</button>
+            }
+          </div>
+        </div>
+
+        <div class="filtros__seccion">
+          <span class="campo__label">Estado</span>
+          <div class="chips">
+            @for (e of estados; track e) {
+              <button type="button" class="chip" [class.chip--activo]="filtros().estado === e"
+                      [style.--c]="e === 'ABIERTO' ? 'var(--green)' : e === 'CERRADO' ? 'var(--blue)' : 'var(--orange)'"
+                      (click)="cambiar('estado', e)">
+                <span class="chip__punto"></span>{{ e }} <span class="chip__n">{{ conteoEstado()[e] }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="filtros__seccion">
+          <span class="campo__label">Tipo de vehículo</span>
+          <div class="chips">
+            @for (t of tipos(); track t.id) {
+              <button type="button" class="chip" [class.chip--activo]="filtros().tipos.includes(t.id)"
+                      [style.--c]="colorTipo(t.id)" (click)="alternarTipo(t.id)">
+                <span class="chip__punto"></span>{{ t.nombre }} <span class="chip__n">{{ conteoTipo()[t.id] ?? 0 }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <label class="filtros__seccion campo">
+          <span class="campo__label">Provincia (letra inicial de placa)</span>
+          <select (change)="cambiar('provincia', texto($event))">
+            <option value="" [selected]="filtros().provincia === ''">Todas</option>
+            @for (p of provincias(); track p.letra) {
+              <option [value]="p.letra" [selected]="filtros().provincia === p.letra">{{ p.nombre }} ({{ p.letra }}) · {{ p.n }}</option>
+            }
+          </select>
+        </label>
+
+        <div class="filtros__seccion">
+          <span class="campo__label">Fecha de ingreso</span>
+          <div class="par par--fechas">
+            <input class="input" type="date" aria-label="Desde" [value]="filtros().desde" (change)="cambiar('desde', texto($event))" />
+            <input class="input" type="date" aria-label="Hasta" [value]="filtros().hasta" (change)="cambiar('hasta', texto($event))" />
+          </div>
+          <div class="chips">
+            <button type="button" class="chip" (click)="rangoRapido(0)">Hoy</button>
+            <button type="button" class="chip" (click)="rangoRapido(7)">7 días</button>
+            <button type="button" class="chip" (click)="rangoRapido(30)">30 días</button>
+          </div>
+        </div>
+
+        <div class="filtros__seccion">
+          <span class="campo__label">Horas (mín · máx)</span>
+          <div class="par">
+            <input class="input" type="number" min="0" max="24" step="0.5" placeholder="0" aria-label="Horas mínimas"
+                   [value]="filtros().horasMin ?? ''" (input)="cambiar('horasMin', numero($event))" />
+            <input class="input" type="number" min="0" max="24" step="0.5" placeholder="24" aria-label="Horas máximas"
+                   [value]="filtros().horasMax ?? ''" (input)="cambiar('horasMax', numero($event))" />
+          </div>
+        </div>
+
+        <div class="filtros__seccion">
+          <span class="campo__label">Valor a pagar USD (mín · máx)</span>
+          <div class="par">
+            <input class="input" type="number" min="0" step="1" placeholder="0" aria-label="Valor mínimo"
+                   [value]="filtros().valorMin ?? ''" (input)="cambiar('valorMin', numero($event))" />
+            <input class="input" type="number" min="0" step="1" placeholder="∞" aria-label="Valor máximo"
+                   [value]="filtros().valorMax ?? ''" (input)="cambiar('valorMax', numero($event))" />
+          </div>
+        </div>
+
+        <label class="filtros__seccion campo">
+          <span class="campo__label">Ordenar por</span>
+          <select (change)="cambiar('orden', $any(texto($event)))">
+            @for (o of ordenes; track o.valor) {
+              <option [value]="o.valor" [selected]="filtros().orden === o.valor">{{ o.texto }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
+      <div class="filtros__pie">
+        <button class="btn btn--chico btn--bloque" type="button" [disabled]="cantidadActivos() === 0" (click)="limpiar()">
+          Limpiar filtros
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= RESULTADOS ================= -->
+    <div class="resultados">
+      <div class="resultados__barra">
+        <span class="resultados__conteo">MOSTRANDO <b class="num">{{ filtrados().length }}</b> DE {{ tickets().length }}</span>
+        <div class="activos">
+          @for (e of etiquetasActivas(); track e.texto) {
+            <button type="button" class="tag" [style.--c]="e.color" (click)="e.quitar()" title="Quitar filtro">{{ e.texto }} ✕</button>
+          }
+        </div>
+      </div>
+
+      @if (cargando()) {
+        <div class="panel vacio">
+          <div class="pista"><app-auto color="var(--orange)" [ancho]="100" /></div>
+          <span class="hud muted">Cargando tickets…</span>
+        </div>
+      } @else if (filtrados().length === 0) {
+        <div class="panel vacio">
+          <div class="pista"><app-auto color="var(--purple)" [ancho]="100" /></div>
+          <span class="vacio__titulo">SIN RESULTADOS</span>
+          <span class="muted small">Ningún vehículo coincide con los filtros.</span>
+          @if (cantidadActivos() > 0) {
+            <button class="btn btn--chico" type="button" (click)="limpiar()">Limpiar filtros</button>
+          }
+        </div>
+      } @else {
+        @for (g of grupos(); track g.clave) {
+          <section class="grupo" [class.grupo--cerrado]="estaCerrado(g.clave)">
+            <button type="button" class="grupo__cabecera" [style.--c]="g.color" (click)="alternarGrupo(g.clave)"
+                    [attr.aria-expanded]="!estaCerrado(g.clave)">
+              <span class="grupo__etiqueta">{{ g.etiqueta }}</span>
+              <span class="grupo__cantidad num">{{ g.tickets.length }}</span>
+              <span class="grupo__linea"></span>
+              <span class="grupo__flecha">▼</span>
+            </button>
+
+            @if (!estaCerrado(g.clave)) {
+              <div class="tarjetas">
+                @for (t of visibles(g); track t.id; let i = $index) {
+                  <article class="tarjeta" [class.tarjeta--abierto]="t.estado === 'ABIERTO'" [style.--i]="i % 12">
+                    <div class="tarjeta__arriba">
+                      <span class="tarjeta__codigo">{{ t.codigo }}</span>
+                      <span class="tarjeta__estado"><span class="tarjeta__led"></span>{{ t.estado }}</span>
+                    </div>
+                    <div class="tarjeta__placa-fila">
+                      <span class="placa" [attr.data-provincia]="provincia(t.placa)">{{ t.placa }}</span>
+                    </div>
+                    <div class="tarjeta__datos">
+                      <div class="tarjeta__dato"><span>Ingreso</span><b>{{ t.fechaIngreso | date: 'dd/MM HH:mm' }}</b></div>
+                      <div class="tarjeta__dato"><span>Horas</span><b class="num">{{ t.horas | number: '1.2-2' }}</b></div>
+                      <div class="tarjeta__dato tarjeta__dato--valor"><span>Valor</span><b class="num">{{ t.valorPagar | currency: 'USD' }}</b></div>
+                    </div>
+                    <div class="tarjeta__pie">
+                      <span class="tag" [style.--c]="colorTipo(t.tipoVehiculoId)"><span class="tag__punto"></span>{{ t.tipoVehiculoNombre }}</span>
+                      <div class="tarjeta__acciones">
+                        <a class="btn btn--chico btn--azul" [routerLink]="['/tickets', t.id, 'editar']" [attr.aria-label]="'Editar ' + t.codigo">Editar</a>
+                        <button class="btn btn--chico btn--rojo" type="button" (click)="pedirEliminar(t)" [attr.aria-label]="'Eliminar ' + t.codigo">✕</button>
+                      </div>
+                    </div>
+                  </article>
+                }
+              </div>
+              @if (visibles(g).length < g.tickets.length) {
+                <div class="grupo__mas">
+                  <button class="btn btn--chico btn--morado" type="button" (click)="verMas(g.clave)">
+                    Mostrar más · quedan {{ g.tickets.length - visibles(g).length }}
+                  </button>
+                </div>
+              }
+            }
+          </section>
+        }
       }
     </div>
-
-    @if (cargando()) {
-      <p class="empty">Cargando…</p>
-    } @else if (filtrados().length === 0) {
-      <p class="empty">No hay tickets para mostrar.</p>
-    } @else {
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr>
-              <th>Código</th>
-              <th>Placa</th>
-              <th>Tipo de vehículo</th>
-              <th>Ingreso</th>
-              <th class="num">Horas</th>
-              <th class="num">Valor</th>
-              <th>Estado</th>
-              <th class="actions">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (t of filtrados(); track t.id) {
-              <tr>
-                <td class="mono">{{ t.codigo }}</td>
-                <td class="mono">{{ t.placa }}</td>
-                <td>{{ t.tipoVehiculoNombre }} <span class="muted small">({{ t.tarifaHora | currency: 'USD' }}/h)</span></td>
-                <td>{{ t.fechaIngreso | date: 'dd/MM/yyyy HH:mm' }}</td>
-                <td class="num">{{ t.horas | number: '1.2-2' }}</td>
-                <td class="num">{{ t.valorPagar | currency: 'USD' }}</td>
-                <td>
-                  <span class="badge" [class.badge--open]="t.estado === 'ABIERTO'">{{ t.estado }}</span>
-                </td>
-                <td class="actions">
-                  <a class="btn btn--ghost" [routerLink]="['/tickets', t.id, 'editar']">Editar</a>
-                  <button class="btn btn--danger" type="button" (click)="eliminar(t)">Eliminar</button>
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
   </div>
 </section>
+
+<!-- ================= CONFIRMAR ELIMINACIÓN ================= -->
+@if (porEliminar(); as t) {
+  <div class="modal-fondo" (click)="cerrarModal()">
+    <div class="panel modal" role="dialog" aria-modal="true" aria-labelledby="titulo-eliminar" (click)="$event.stopPropagation()">
+      <div class="peligro"></div>
+      <div class="modal__cuerpo">
+        <span class="jp">削除 · CONFIRMACIÓN</span>
+        <h3 id="titulo-eliminar" class="modal__titulo">¿ELIMINAR TICKET?</h3>
+        <div class="tarjeta__placa-fila" style="padding: 0">
+          <span class="placa" [attr.data-provincia]="provincia(t.placa)" style="--c: var(--red)">{{ t.placa }}</span>
+          <span class="muted">{{ t.codigo }} · {{ t.tipoVehiculoNombre }}</span>
+        </div>
+        <p class="muted small" style="margin: 0">
+          Esta acción no se puede deshacer. Solo el rol ADMIN puede eliminar; para otro rol el servidor responde 403.
+        </p>
+        <div class="modal__acciones">
+          <button class="btn" type="button" (click)="cerrarModal()">Cancelar</button>
+          <button class="btn btn--solido btn--rojo" type="button" [disabled]="eliminando()" (click)="confirmarEliminar()">
+            {{ eliminando() ? 'Eliminando…' : 'Eliminar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

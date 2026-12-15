@@ -1,12 +1,29 @@
 @if (auth.autenticado()) {
   <header class="topbar">
-    <a class="topbar__brand" routerLink="/tickets"><span class="topbar__logo">P</span> Parqueadero</a>
-    <div class="topbar__user">
-      <span>{{ auth.usuario() }}</span>
-      <span class="role" [class.role--admin]="auth.esAdmin()">{{ auth.rol() }}</span>
-      <button class="btn btn--ghost" type="button" (click)="auth.logout()">Salir</button>
+    <a class="topbar__marca" routerLink="/tickets" aria-label="Ir al tablero de tickets">
+      <span class="topbar__hex">P</span>
+      <span class="topbar__textos">
+        <span class="topbar__nombre">PARQUEADERO</span>
+        <span class="topbar__sub">Sistema de control vehicular</span>
+      </span>
+      <span class="jp">駐車場管理システム</span>
+    </a>
+    <div class="topbar__derecha">
+      <span class="topbar__reloj num">{{ ahora() | date: 'HH:mm:ss' }}</span>
+      <div class="topbar__usuario">
+        <span>{{ auth.usuario() }}</span>
+        <span class="tag" [style.--c]="auth.esAdmin() ? 'var(--orange)' : 'var(--blue)'">
+          <span class="tag__punto"></span>{{ auth.rol() }}
+        </span>
+      </div>
+      <button class="btn btn--chico btn--rojo" type="button" (click)="auth.logout()">Salir</button>
     </div>
   </header>
+  <div class="carretera" aria-hidden="true">
+    <app-auto class="carretera__auto-1" color="var(--orange)" [ancho]="72" />
+    <app-auto class="carretera__auto-2" color="var(--purple)" [ancho]="64" />
+    <app-auto class="carretera__auto-3" color="var(--green)" [ancho]="60" />
+  </div>
 }
 <main>
   <router-outlet />

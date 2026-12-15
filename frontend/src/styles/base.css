@@ -1,0 +1,122 @@
+:root {
+  /* fondo */
+  --bg: #07050b;
+  --panel: #100a19;
+  --panel-2: #160e22;
+  --line: #3a2752;
+  --line-strong: #5b3d80;
+  /* colores cálidos (HUD) */
+  --orange: #ff7a1a;
+  --amber: #ffb627;
+  --red: #ff2e3b;
+  /* acentos */
+  --green: #6dff4a;
+  --purple: #a35cff;
+  --blue: #2fb8ff;
+  /* texto */
+  --text: #f6ecdf;
+  --muted: #b6a08a;
+  --dim: #7b6a8c;
+
+  /* Matisse EB es la tipografía original de Evangelion (comercial).
+     Si está instalada en el equipo se usa; si no, Shippori Mincho B1 ExtraBold (libre, incluida). */
+  --font-titulo: 'Matisse EB', 'Matisse Pro EB', 'Shippori Mincho B1', 'Noto Serif JP', serif;
+  --font-hud: 'Share Tech Mono', ui-monospace, monospace;
+
+  color-scheme: dark;
+  font-family: var(--font-hud);
+  color: var(--text);
+  background: var(--bg);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  border-radius: 0 !important; /* nada redondeado */
+}
+
+html, body { margin: 0; min-height: 100%; overflow-x: clip; }
+
+body {
+  min-height: 100vh;
+  background-color: var(--bg);
+  /* rejilla hexagonal tenue */
+  background-image:
+    radial-gradient(ellipse at 20% -10%, rgba(163, 92, 255, 0.14), transparent 55%),
+    radial-gradient(ellipse at 100% 110%, rgba(255, 122, 26, 0.10), transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cpath d='M28 0 L56 16 L56 48 L28 64 L0 48 L0 16 Z M28 64 L28 97' fill='none' stroke='%233a2752' stroke-opacity='0.35'/%3E%3C/svg%3E");
+}
+
+/* líneas de barrido de monitor */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+  z-index: 100;
+}
+
+h1, h2, h3 { margin: 0; font-weight: 800; }
+a { color: inherit; }
+::selection { background: var(--orange); color: #000; }
+
+:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+
+/* ---------- tipografía tipo "title card" ---------- */
+.titulo-eva {
+  font-family: var(--font-titulo);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  color: var(--text);
+  display: inline-flex;
+  flex-direction: column;
+  text-shadow: 0 0 18px rgba(255, 122, 26, 0.25);
+}
+.titulo-eva__grande { font-size: 2.6rem; transform: scaleX(0.88); transform-origin: left; }
+.titulo-eva__chico { font-size: 1.15rem; color: var(--orange); letter-spacing: 0.02em; transform: scaleX(0.9); transform-origin: left; }
+.jp { font-family: var(--font-titulo); color: var(--dim); font-size: 0.8rem; letter-spacing: 0.25em; }
+
+.hud { font-family: var(--font-hud); text-transform: uppercase; letter-spacing: 0.12em; }
+.muted { color: var(--muted); }
+.small { font-size: 0.78rem; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* ---------- barra superior ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 1.5rem;
+  background: rgba(7, 5, 11, 0.92);
+  border-bottom: 2px solid var(--orange);
+  backdrop-filter: blur(4px);
+}
+.topbar__marca { display: flex; align-items: center; gap: 0.9rem; text-decoration: none; }
+.topbar__hex {
+  display: grid; place-items: center; width: 44px; height: 50px;
+  background: var(--orange); color: #000;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  font-family: var(--font-titulo); font-weight: 800; font-size: 1.5rem;
+}
+.topbar__textos { display: flex; flex-direction: column; }
+.topbar__nombre { font-family: var(--font-titulo); font-weight: 800; font-size: 1.45rem; letter-spacing: -0.02em; line-height: 1; }
+.topbar__sub { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.2em; text-transform: uppercase; }
+.topbar__derecha { display: flex; align-items: center; gap: 1rem; }
+.topbar__reloj { color: var(--amber); font-size: 1.05rem; letter-spacing: 0.1em; }
+.topbar__usuario { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+
+main { position: relative; }
+
+@media (max-width: 720px) {
+  .topbar { flex-wrap: wrap; padding: 0.6rem 1rem; }
+  .topbar__reloj, .jp { display: none; }
+  .titulo-eva__grande { font-size: 2rem; }
+}
+
+/* subtítulo japonés encima de los títulos de página */
+.tablero__cabecera .jp, .pagina-form__cabecera .jp, .login__cuerpo .jp, .modal__cuerpo .jp, .estacionando__texto .jp { display: block; margin-bottom: 0.35rem; }

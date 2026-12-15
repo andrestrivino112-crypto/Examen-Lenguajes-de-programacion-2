@@ -3,10 +3,11 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { mensajeDeError } from '../../core/models/api-error';
+import { Auto } from '../../shared/auto/auto';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, Auto],
   templateUrl: './login.html',
 })
 export class Login {
@@ -15,7 +16,9 @@ export class Login {
   private readonly router = inject(Router);
 
   protected readonly enviando = signal(false);
-  protected readonly error = signal<string | null>(null);
+  /** true = la pluma se levanta y el auto entra (animación antes de navegar). */
+  protected readonly plumaAbierta = signal(false);
+  protected readonly error = signal<{ status: number; mensaje: string } | null>(null);
   protected readonly sesionExpirada =
     inject(ActivatedRoute).snapshot.queryParamMap.get('motivo') === 'expirada';
 
@@ -29,9 +32,12 @@ export class Login {
     this.enviando.set(true);
     this.error.set(null);
     this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigate(['/tickets']),
+      next: () => {
+        this.plumaAbierta.set(true);
+        setTimeout(() => this.router.navigate(['/tickets']), 1300);
+      },
       error: (err) => {
-        this.error.set(mensajeDeError(err));
+        this.error.set({ status: err.status, mensaje: mensajeDeError(err) });
         this.enviando.set(false);
       },
     });
