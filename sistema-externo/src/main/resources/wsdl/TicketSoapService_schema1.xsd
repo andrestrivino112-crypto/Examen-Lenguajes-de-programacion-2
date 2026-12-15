@@ -8,6 +8,10 @@
 
 <xs:element name="consultarTicketPorCodigoResponse" type="tns:consultarTicketPorCodigoResponse"/>
 
+<xs:element name="iniciarSesion" type="tns:iniciarSesion"/>
+
+<xs:element name="iniciarSesionResponse" type="tns:iniciarSesionResponse"/>
+
 <xs:element name="registrarTicketsMasivo" type="tns:registrarTicketsMasivo"/>
 
 <xs:element name="registrarTicketsMasivoResponse" type="tns:registrarTicketsMasivoResponse"/>
@@ -41,6 +45,36 @@
 <xs:complexType name="ticketFaultInfo">
 <xs:sequence>
 <xs:element name="codigo" type="xs:string" minOccurs="0"/>
+<xs:element name="mensaje" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="iniciarSesion">
+<xs:sequence>
+<xs:element name="usuario" type="xs:string" minOccurs="0"/>
+<xs:element name="clave" type="xs:string" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="iniciarSesionResponse">
+<xs:sequence>
+<xs:element name="sesion" type="tns:sesion" minOccurs="0"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="sesion">
+<xs:sequence>
+<xs:element name="token" type="xs:string" minOccurs="0"/>
+<xs:element name="tipo" type="xs:string" minOccurs="0"/>
+<xs:element name="usuario" type="xs:string" minOccurs="0"/>
+<xs:element name="rol" type="xs:string" minOccurs="0"/>
+<xs:element name="expiraEnSegundos" type="xs:long"/>
+</xs:sequence>
+</xs:complexType>
+
+<xs:complexType name="errorSoapInfo">
+<xs:sequence>
+<xs:element name="tipo" type="xs:string" minOccurs="0"/>
 <xs:element name="mensaje" type="xs:string" minOccurs="0"/>
 </xs:sequence>
 </xs:complexType>
@@ -86,13 +120,6 @@
 <xs:element name="registrado" type="xs:boolean"/>
 <xs:element name="id" type="xs:long" minOccurs="0"/>
 <xs:element name="error" type="xs:string" minOccurs="0"/>
-</xs:sequence>
-</xs:complexType>
-
-<xs:complexType name="errorSoapInfo">
-<xs:sequence>
-<xs:element name="tipo" type="xs:string" minOccurs="0"/>
-<xs:element name="mensaje" type="xs:string" minOccurs="0"/>
 </xs:sequence>
 </xs:complexType>
 </xs:schema>

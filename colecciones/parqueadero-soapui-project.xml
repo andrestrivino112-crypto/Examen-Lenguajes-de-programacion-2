@@ -6,6 +6,39 @@
     <con:endpoints>
       <con:endpoint>http://localhost:8081/ws/tickets</con:endpoint>
     </con:endpoints>
+    <con:operation id="57c55392-7e5b-4fc6-81fc-ddf098c15621" isOneWay="false" action="" name="iniciarSesion" bindingOperationName="iniciarSesion" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional">
+      <con:settings/>
+      <con:call id="a6ac69de-4cd3-4fee-b16b-dae67670cd32" name="Login operador (devuelve el token JWT)">
+        <con:settings/>
+        <con:encoding>UTF-8</con:encoding>
+        <con:endpoint>http://localhost:8081/ws/tickets</con:endpoint>
+        <con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap="http://parqueadero.itq.edu.ec/soap">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <soap:iniciarSesion>
+         <usuario>operador</usuario>
+         <clave>operador123</clave>
+      </soap:iniciarSesion>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request>
+        <con:wsaConfig mustUnderstand="NONE" version="200508"/>
+      </con:call>
+      <con:call id="b13a84b6-15f1-49fc-932f-0f79d8a085ad" name="Clave incorrecta (SOAP Fault)">
+        <con:settings/>
+        <con:encoding>UTF-8</con:encoding>
+        <con:endpoint>http://localhost:8081/ws/tickets</con:endpoint>
+        <con:request><![CDATA[<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap="http://parqueadero.itq.edu.ec/soap">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <soap:iniciarSesion>
+         <usuario>operador</usuario>
+         <clave>mala</clave>
+      </soap:iniciarSesion>
+   </soapenv:Body>
+</soapenv:Envelope>]]></con:request>
+        <con:wsaConfig mustUnderstand="NONE" version="200508"/>
+      </con:call>
+    </con:operation>
     <con:operation id="8c48ff23-58a3-466a-8de8-0faad55cae66" isOneWay="false" action="" name="consultarTicketPorCodigo" bindingOperationName="consultarTicketPorCodigo" type="Request-Response" inputName="" receivesAttachments="false" sendsAttachments="false" anonymous="optional">
       <con:settings/>
       <con:call id="83228f55-2792-4380-8ff7-041890431db2" name="Existente TK-000001">

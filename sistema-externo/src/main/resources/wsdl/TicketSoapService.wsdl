@@ -4,6 +4,15 @@
 <xsd:import namespace="http://parqueadero.itq.edu.ec/soap" schemaLocation="TicketSoapService_schema1.xsd"/>
 </xsd:schema>
 </types>
+<message name="iniciarSesion">
+<part name="parameters" element="tns:iniciarSesion"/>
+</message>
+<message name="iniciarSesionResponse">
+<part name="parameters" element="tns:iniciarSesionResponse"/>
+</message>
+<message name="CargaMasivaFault">
+<part name="fault" element="tns:CargaMasivaFault"/>
+</message>
 <message name="consultarTicketPorCodigo">
 <part name="parameters" element="tns:consultarTicketPorCodigo"/>
 </message>
@@ -19,10 +28,12 @@
 <message name="registrarTicketsMasivoResponse">
 <part name="parameters" element="tns:registrarTicketsMasivoResponse"/>
 </message>
-<message name="CargaMasivaFault">
-<part name="fault" element="tns:CargaMasivaFault"/>
-</message>
 <portType name="TicketSoapPort">
+<operation name="iniciarSesion">
+<input wsam:Action="http://parqueadero.itq.edu.ec/soap/TicketSoapPort/iniciarSesionRequest" message="tns:iniciarSesion"/>
+<output wsam:Action="http://parqueadero.itq.edu.ec/soap/TicketSoapPort/iniciarSesionResponse" message="tns:iniciarSesionResponse"/>
+<fault message="tns:CargaMasivaFault" name="CargaMasivaFault" wsam:Action="http://parqueadero.itq.edu.ec/soap/TicketSoapPort/iniciarSesion/Fault/CargaMasivaFault"/>
+</operation>
 <operation name="consultarTicketPorCodigo">
 <input wsam:Action="http://parqueadero.itq.edu.ec/soap/TicketSoapPort/consultarTicketPorCodigoRequest" message="tns:consultarTicketPorCodigo"/>
 <output wsam:Action="http://parqueadero.itq.edu.ec/soap/TicketSoapPort/consultarTicketPorCodigoResponse" message="tns:consultarTicketPorCodigoResponse"/>
@@ -36,6 +47,18 @@
 </portType>
 <binding name="TicketSoapPortBinding" type="tns:TicketSoapPort">
 <soap:binding transport="http://schemas.xmlsoap.org/soap/http" style="document"/>
+<operation name="iniciarSesion">
+<soap:operation soapAction=""/>
+<input>
+<soap:body use="literal"/>
+</input>
+<output>
+<soap:body use="literal"/>
+</output>
+<fault name="CargaMasivaFault">
+<soap:fault name="CargaMasivaFault" use="literal"/>
+</fault>
+</operation>
 <operation name="consultarTicketPorCodigo">
 <soap:operation soapAction=""/>
 <input>

@@ -2,6 +2,9 @@ package ec.edu.itq.parqueadero.ticket.soap;
 
 import ec.edu.itq.parqueadero.common.exception.DemasiadosIntentosException;
 import ec.edu.itq.parqueadero.common.exception.RecursoNoEncontradoException;
+import ec.edu.itq.parqueadero.security.auth.AuthService;
+import ec.edu.itq.parqueadero.security.auth.LoginRequest;
+import ec.edu.itq.parqueadero.security.auth.LoginResponse;
 import ec.edu.itq.parqueadero.security.soap.SoapAutenticador;
 import ec.edu.itq.parqueadero.ticket.dto.ResultadoCarga;
 import ec.edu.itq.parqueadero.ticket.dto.TicketRequest;
@@ -48,15 +51,39 @@ public class TicketSoapEndpoint {
     private final TicketService ticketService;
     private final CargaMasivaService cargaMasivaService;
     private final SoapAutenticador autenticador;
+    private final AuthService authService;
 
     @Resource
     private WebServiceContext contexto;
 
     public TicketSoapEndpoint(TicketService ticketService, CargaMasivaService cargaMasivaService,
-                              SoapAutenticador autenticador) {
+                              SoapAutenticador autenticador, AuthService authService) {
+        this.authService = authService;
         this.ticketService = ticketService;
         this.cargaMasivaService = cargaMasivaService;
         this.autenticador = autenticador;
+    }
+
+    /**
+     * Login por SOAP: el mismo AuthService que usa REST (BCrypt, límite de intentos, JWT firmado con
+     * HMAC-SHA256). El token devuelto sirve como "Authorization: Bearer" en REST y en SOAP.
+     */
+    @WebMethod(operationName = "iniciarSesion")
+    @WebResult(name = "sesion")
+    public SesionSoap iniciarSesion(@WebParam(name = "usuario") String usuario, @WebParam(name = "clave") String clave)
+            throws CargaMasivaFault {
+        if (usuario == null || usuario.isBlank() || clave == null || clave.isEmpty()
+                || usuario.length() > 50 || clave.length() > 72) {
+            throw falla("NO_AUTENTICADO", "Usuario y clave son obligatorios (máximo 50 y 72 caracteres).");
+        }
+        try {
+            LoginResponse r = authService.login(new LoginRequest(usuario, clave));
+            return new SesionSoap(r.token(), r.tipo(), r.username(), r.rol(), r.expiraEnSegundos());
+        } catch (AuthenticationException ex) {
+            throw falla("NO_AUTENTICADO", "Usuario o contraseña incorrectos.");
+        } catch (DemasiadosIntentosException ex) {
+            throw falla("DEMASIADOS_INTENTOS", ex.getMessage());
+        }
     }
 
     /** Consulta pública (RF5): datos reales o SOAP Fault si el código no existe. */

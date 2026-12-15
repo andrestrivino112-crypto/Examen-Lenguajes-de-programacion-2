@@ -1,5 +1,6 @@
 package ec.edu.itq.parqueadero.ticket.soap;
 
+import ec.edu.itq.parqueadero.security.auth.AuthService;
 import ec.edu.itq.parqueadero.security.soap.SoapAutenticador;
 import ec.edu.itq.parqueadero.ticket.service.CargaMasivaService;
 import ec.edu.itq.parqueadero.ticket.service.TicketService;
@@ -26,9 +27,10 @@ public class SoapConfig {
 
     @Bean(destroyMethod = "stop")
     public Endpoint ticketSoapPublicado(TicketService ticketService, CargaMasivaService cargaMasivaService,
-                                        SoapAutenticador autenticador, @Value("${app.soap.url}") String url) {
+                                        SoapAutenticador autenticador, AuthService authService,
+                                        @Value("${app.soap.url}") String url) {
         // Se crea con "new" (no como @Component) para que JAX-WS inyecte el WebServiceContext
-        TicketSoapEndpoint endpoint = new TicketSoapEndpoint(ticketService, cargaMasivaService, autenticador);
+        TicketSoapEndpoint endpoint = new TicketSoapEndpoint(ticketService, cargaMasivaService, autenticador, authService);
         Endpoint publicado = Endpoint.create(endpoint);
         publicado.setExecutor(soapExecutor);
         publicado.publish(url);

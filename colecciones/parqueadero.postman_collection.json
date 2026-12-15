@@ -978,6 +978,84 @@
       "name": "3. SOAP",
       "item": [
         {
+          "name": "SOAP · iniciarSesion (operador) → token JWT (se guarda en tokenOperador)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:soap=\"http://parqueadero.itq.edu.ec/soap\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <soap:iniciarSesion>\n         <usuario>operador</usuario>\n         <clave>operador123</clave>\n      </soap:iniciarSesion>\n   </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{soapUrl}}",
+              "host": [
+                "{{soapUrl}}"
+              ]
+            },
+            "description": "Login por SOAP (JAX-WS). Devuelve el mismo JWT que POST /auth/login."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const x = pm.response.text();",
+                  "const m = x.match(/<token>([^<]+)<\\/token>/);",
+                  "pm.test('Token JWT recibido por SOAP', () => pm.expect(m).to.not.equal(null));",
+                  "if (m) { pm.collectionVariables.set('tokenOperador', m[1]); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "SOAP · iniciarSesion con clave incorrecta → SOAP Fault",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/xml; charset=utf-8"
+              },
+              {
+                "key": "SOAPAction",
+                "value": "\"\""
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "<soapenv:Envelope xmlns:soapenv=\"http://schemas.xmlsoap.org/soap/envelope/\" xmlns:soap=\"http://parqueadero.itq.edu.ec/soap\">\n   <soapenv:Header/>\n   <soapenv:Body>\n      <soap:iniciarSesion>\n         <usuario>operador</usuario>\n         <clave>mala</clave>\n      </soap:iniciarSesion>\n   </soapenv:Body>\n</soapenv:Envelope>\n",
+              "options": {
+                "raw": {
+                  "language": "xml"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{soapUrl}}",
+              "host": [
+                "{{soapUrl}}"
+              ]
+            },
+            "description": "Login por SOAP (JAX-WS). Devuelve el mismo JWT que POST /auth/login."
+          }
+        },
+        {
           "name": "SOAP · consultarTicketPorCodigo existente (TK-000001)",
           "request": {
             "method": "POST",

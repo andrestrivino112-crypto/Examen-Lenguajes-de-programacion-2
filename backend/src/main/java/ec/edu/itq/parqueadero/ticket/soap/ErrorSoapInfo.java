@@ -4,7 +4,7 @@ import jakarta.xml.bind.annotation.XmlAccessType;
 import jakarta.xml.bind.annotation.XmlAccessorType;
 import jakarta.xml.bind.annotation.XmlType;
 
-/** Detalle del SOAP Fault de la carga masiva. tipo: NO_AUTENTICADO o LOTE_INVALIDO. */
+/** Detalle del SOAP Fault de la carga masiva. tipo: NO_AUTENTICADO, DEMASIADOS_INTENTOS o LOTE_INVALIDO. */
 @XmlAccessorType(XmlAccessType.FIELD)
 @XmlType(name = "errorSoapInfo", propOrder = {"tipo", "mensaje"})
 public class ErrorSoapInfo {

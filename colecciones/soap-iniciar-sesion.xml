@@ -1,0 +1,9 @@
+<soapenv:Envelope xmlns:soapenv="http://schemas.xmlsoap.org/soap/envelope/" xmlns:soap="http://parqueadero.itq.edu.ec/soap">
+   <soapenv:Header/>
+   <soapenv:Body>
+      <soap:iniciarSesion>
+         <usuario>operador</usuario>
+         <clave>operador123</clave>
+      </soap:iniciarSesion>
+   </soapenv:Body>
+</soapenv:Envelope>

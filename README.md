@@ -111,17 +111,19 @@ cd backend && mvn test     # regla de negocio del Service con Mockito
 ## 2. Cómo probarlo
 
 ### Insomnia / Postman: `colecciones/parqueadero.postman_collection.json`
+Se importa tal cual (*Import → From File*): las URL y variables ya vienen puestas; solo hay que tener el backend levantado.
 Se importa en Postman o en Insomnia (*Import → From File*).
 1. Ejecuta **Login ADMIN** y **Login OPERADOR**: guardan `tokenAdmin` y `tokenOperador` en las variables de la colección.
    En Insomnia, si no se guardan solos, copia el `token` de la respuesta en la variable.
 2. Carpeta **1. CRUD**: casos válidos (201 + Location, 200, 204).
 3. Carpeta **2. Casos inválidos**: 400, 404, 409, 401 y 403.
-4. Carpeta **3. SOAP**: consultas SOAP y la carga masiva (con y sin credenciales), por si SoapUI no está disponible.
+4. Carpeta **3. SOAP**: el login SOAP (*iniciarSesion*, guarda el token), consultas SOAP y la carga masiva (con y sin credenciales), por si SoapUI no está disponible.
 
 ### SoapUI: `colecciones/parqueadero-soapui-project.xml`
 *File → Import Project*. Con el backend levantado, la definición se carga desde `?wsdl`. Incluye:
 - **Existente TK-000001**: devuelve los datos reales desde PostgreSQL.
 - **Inexistente TK-999999**: devuelve un `SOAP Fault` con el detalle `TicketNoEncontradoFault`.
+- **iniciarSesion**: login SOAP con `operador` (devuelve el token) y con clave incorrecta (Fault).
 - **registrarTicketsMasivo**: con Basic `operador` (2 registrados, 3 rechazados con su motivo) y sin credenciales (`SOAP Fault`).
 
 Otra opción: *New SOAP Project* → WSDL `http://localhost:8081/ws/tickets?wsdl`.
@@ -175,6 +177,9 @@ Todos los errores usan el mismo `ApiError`:
 
 ## 4. SOAP
 Namespace `http://parqueadero.itq.edu.ec/soap`. Las dos operaciones usan los **mismos** servicios que REST.
+- `iniciarSesion(usuario, clave)`: **login por SOAP (JAX-WS)**. Usa el mismo `AuthService` que `POST /api/v1/auth/login`
+  (BCrypt, límite de intentos) y devuelve el mismo token JWT (un JWS firmado con HMAC-SHA256), válido como
+  `Authorization: Bearer` en REST y en SOAP. Credenciales malas → `CargaMasivaFault` `NO_AUTENTICADO`.
 - `consultarTicketPorCodigo(codigo)`: pública. Llama a `TicketService.buscarPorCodigo()`. Si el código no existe,
   lanza `TicketNoEncontradoFault` (`@WebFault`) y JAX-WS lo convierte en un SOAP Fault.
 - `registrarTicketsMasivo(ticket[])`: carga masiva desde otro sistema. Exige la cabecera HTTP `Authorization`
