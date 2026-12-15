@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- SISTEMA EXTERNO: aplicación independiente del parqueadero.
+         Solo conoce el contrato WSDL; el cliente SOAP se genera con wsimport. -->
+    <groupId>ec.edu.itq.externo</groupId>
+    <artifactId>cliente-soap-tickets</artifactId>
+    <version>1.0.0</version>
+    <name>Sistema externo - carga masiva de tickets por SOAP</name>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <jaxws.version>4.0.3</jaxws.version>
+    </properties>
+
+    <dependencies>
+        <!-- Runtime de JAX-WS para el cliente -->
+        <dependency>
+            <groupId>com.sun.xml.ws</groupId>
+            <artifactId>jaxws-rt</artifactId>
+            <version>${jaxws.version}</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>cliente-soap-tickets</finalName>
+        <plugins>
+            <!-- wsimport: genera las clases cliente (TicketSoapService, TicketSoapPort, TicketEntrada...)
+                 a partir del WSDL guardado en src/main/resources/wsdl -->
+            <plugin>
+                <groupId>com.sun.xml.ws</groupId>
+                <artifactId>jaxws-maven-plugin</artifactId>
+                <version>${jaxws.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>wsimport</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <wsdlDirectory>${project.basedir}/src/main/resources/wsdl</wsdlDirectory>
+                    <wsdlFiles>
+                        <wsdlFile>TicketSoapService.wsdl</wsdlFile>
+                    </wsdlFiles>
+                    <!-- el WSDL se lee desde el classpath: el cliente no necesita descargarlo al arrancar -->
+                    <wsdlLocation>/wsdl/TicketSoapService.wsdl</wsdlLocation>
+                    <packageName>ec.edu.itq.externo.soap</packageName>
+                    <keep>true</keep>
+                </configuration>
+            </plugin>
+
+            <!-- JAR ejecutable con todas las dependencias -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <createDependencyReducedPom>false</createDependencyReducedPom>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>ec.edu.itq.externo.ClienteCargaMasiva</mainClass>
+                                </transformer>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            </transformers>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>META-INF/MANIFEST.MF</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

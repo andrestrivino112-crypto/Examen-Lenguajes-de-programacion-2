@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Published by XML-WS Runtime (https://github.com/eclipse-ee4j/metro-jax-ws). Runtime's version is XML-WS Runtime 4.0.3 git-revision#a57c222. -->
+<xs:schema xmlns:tns="http://parqueadero.itq.edu.ec/soap" xmlns:xs="http://www.w3.org/2001/XMLSchema" version="1.0" targetNamespace="http://parqueadero.itq.edu.ec/soap">
+  <xs:element name="CargaMasivaFault" nillable="true" type="tns:errorSoapInfo"/>
+  <xs:element name="TicketNoEncontradoFault" nillable="true" type="tns:ticketFaultInfo"/>
+  <xs:element name="consultarTicketPorCodigo" type="tns:consultarTicketPorCodigo"/>
+  <xs:element name="consultarTicketPorCodigoResponse" type="tns:consultarTicketPorCodigoResponse"/>
+  <xs:element name="registrarTicketsMasivo" type="tns:registrarTicketsMasivo"/>
+  <xs:element name="registrarTicketsMasivoResponse" type="tns:registrarTicketsMasivoResponse"/>
+  <xs:complexType name="consultarTicketPorCodigo">
+    <xs:sequence>
+      <xs:element name="codigo" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="consultarTicketPorCodigoResponse">
+    <xs:sequence>
+      <xs:element name="ticket" type="tns:ticket" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ticket">
+    <xs:sequence>
+      <xs:element name="id" type="xs:long" minOccurs="0"/>
+      <xs:element name="codigo" type="xs:string" minOccurs="0"/>
+      <xs:element name="placa" type="xs:string" minOccurs="0"/>
+      <xs:element name="fechaIngreso" type="xs:string" minOccurs="0"/>
+      <xs:element name="horas" type="xs:decimal" minOccurs="0"/>
+      <xs:element name="estado" type="xs:string" minOccurs="0"/>
+      <xs:element name="tipoVehiculo" type="xs:string" minOccurs="0"/>
+      <xs:element name="tarifaHora" type="xs:decimal" minOccurs="0"/>
+      <xs:element name="valorPagar" type="xs:decimal" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ticketFaultInfo">
+    <xs:sequence>
+      <xs:element name="codigo" type="xs:string" minOccurs="0"/>
+      <xs:element name="mensaje" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="registrarTicketsMasivo">
+    <xs:sequence>
+      <xs:element name="ticket" type="tns:ticketEntrada" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="ticketEntrada">
+    <xs:sequence>
+      <xs:element name="codigo" type="xs:string" minOccurs="0"/>
+      <xs:element name="placa" type="xs:string" minOccurs="0"/>
+      <xs:element name="fechaIngreso" type="xs:string" minOccurs="0"/>
+      <xs:element name="horas" type="xs:decimal" minOccurs="0"/>
+      <xs:element name="estado" type="xs:string" minOccurs="0"/>
+      <xs:element name="tipoVehiculoId" type="xs:long" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="registrarTicketsMasivoResponse">
+    <xs:sequence>
+      <xs:element name="resultado" type="tns:resultadoCarga" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="resultadoCarga">
+    <xs:sequence>
+      <xs:element name="usuario" type="xs:string" minOccurs="0"/>
+      <xs:element name="recibidos" type="xs:int"/>
+      <xs:element name="registrados" type="xs:int"/>
+      <xs:element name="rechazados" type="xs:int"/>
+      <xs:element name="milisegundos" type="xs:long"/>
+      <xs:element name="item" type="tns:resultadoItem" minOccurs="0" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="resultadoItem">
+    <xs:sequence>
+      <xs:element name="indice" type="xs:int"/>
+      <xs:element name="codigo" type="xs:string" minOccurs="0"/>
+      <xs:element name="placa" type="xs:string" minOccurs="0"/>
+      <xs:element name="registrado" type="xs:boolean"/>
+      <xs:element name="id" type="xs:long" minOccurs="0"/>
+      <xs:element name="error" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+  <xs:complexType name="errorSoapInfo">
+    <xs:sequence>
+      <xs:element name="tipo" type="xs:string" minOccurs="0"/>
+      <xs:element name="mensaje" type="xs:string" minOccurs="0"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>
