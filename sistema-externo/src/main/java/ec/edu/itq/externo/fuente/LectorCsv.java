@@ -11,7 +11,8 @@ import java.util.List;
 
 /**
  * Lee tickets de un CSV con cabecera:
- * codigo,placa,fechaIngreso,horas,estado,tipoVehiculoId
+ * placa,fechaIngreso,horas,estado,tipoVehiculoId
+ * No hay columna de código: el servidor lo genera. La placa va vacía para las bicicletas.
  * Los valores se envían tal cual: el servidor es quien valida (así se ve cada rechazo).
  */
 public class LectorCsv implements FuenteTickets {
@@ -35,11 +36,11 @@ public class LectorCsv implements FuenteTickets {
             String linea = lineas.get(n).strip();
             if (linea.isEmpty() || linea.startsWith("#")) continue;
             String[] c = linea.split(",", -1);
-            if (c.length < 6) {
-                throw new IllegalArgumentException("Línea " + (n + 1) + ": se esperaban 6 columnas y hay " + c.length);
+            if (c.length != 5) {
+                throw new IllegalArgumentException("Línea " + (n + 1) + ": se esperaban 5 columnas "
+                        + "(placa,fechaIngreso,horas,estado,tipoVehiculoId) y hay " + c.length);
             }
-            lista.add(Tickets.nuevo(c[0].strip(), c[1].strip(), c[2].strip(),
-                    numero(c[3]), c[4].strip(), entero(c[5])));
+            lista.add(Tickets.nuevo(c[0].strip(), c[1].strip(), numero(c[2]), c[3].strip(), entero(c[4])));
         }
         return lista;
     }

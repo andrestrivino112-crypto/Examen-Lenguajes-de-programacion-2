@@ -14,7 +14,8 @@ import java.util.Set;
 
 /**
  * Simula el sistema de garitas de otro parqueadero: genera tickets con placas ecuatorianas,
- * fechas de las últimas 72 horas y ~30 % de tickets ABIERTO.
+ * fechas de las últimas 72 horas y ~30 % de tickets ABIERTO. Los tipos sin placa (bicicleta)
+ * se envían sin placa. El código no se envía: lo asigna el servidor.
  * Con porcentajeErrores > 0 mete a propósito tickets inválidos para probar los rechazos.
  */
 public class GeneradorAleatorio implements FuenteTickets {
@@ -23,26 +24,30 @@ public class GeneradorAleatorio implements FuenteTickets {
     private static final String LETRAS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     private final int cantidad;
-    private final int desdeCodigo;
     private final int porcentajeErrores;
     private final List<Long> tipos;
+    private final Set<Long> tiposSinPlaca;
     private final Random random;
 
-    public GeneradorAleatorio(int cantidad, int desdeCodigo, int porcentajeErrores, List<Long> tipos, long semilla) {
-        if (desdeCodigo + cantidad - 1 > 9999) {
-            throw new IllegalArgumentException("Los códigos llegan hasta TK-9999: reduzca --generar o --desde-codigo.");
+    public GeneradorAleatorio(int cantidad, int porcentajeErrores, List<Long> tipos, Set<Long> tiposSinPlaca,
+                              long semilla) {
+        if (cantidad < 1 || cantidad > 100_000) {
+            throw new IllegalArgumentException("--generar debe estar entre 1 y 100000.");
+        }
+        if (porcentajeErrores < 0 || porcentajeErrores > 100) {
+            throw new IllegalArgumentException("--errores debe estar entre 0 y 100.");
         }
         this.cantidad = cantidad;
-        this.desdeCodigo = desdeCodigo;
         this.porcentajeErrores = porcentajeErrores;
         this.tipos = tipos;
+        this.tiposSinPlaca = tiposSinPlaca;
         this.random = new Random(semilla);
     }
 
     @Override
     public String descripcion() {
-        return cantidad + " tickets aleatorios (TK-" + desdeCodigo + " a TK-" + (desdeCodigo + cantidad - 1)
-                + (porcentajeErrores > 0 ? ", " + porcentajeErrores + " % inválidos a propósito" : "") + ")";
+        return cantidad + " tickets aleatorios"
+                + (porcentajeErrores > 0 ? " (" + porcentajeErrores + " % inválidos a propósito)" : "");
     }
 
     @Override
@@ -52,22 +57,24 @@ public class GeneradorAleatorio implements FuenteTickets {
         LocalDateTime ahora = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES);
 
         for (int i = 0; i < cantidad; i++) {
-            String placa;
-            do {
-                placa = "" + letra(PROVINCIAS) + letra(LETRAS) + letra(LETRAS) + "-" + String.format("%04d", random.nextInt(10000));
-            } while (!placasUsadas.add(placa));
+            Long tipo = tipos.get(random.nextInt(tipos.size()));
+            String placa = null;
+            if (!tiposSinPlaca.contains(tipo)) {
+                do {
+                    placa = "" + letra(PROVINCIAS) + letra(LETRAS) + letra(LETRAS) + "-" + String.format("%04d", random.nextInt(10000));
+                } while (!placasUsadas.add(placa));
+            }
 
             boolean abierto = random.nextInt(100) < 30;
             BigDecimal horas = abierto
                     ? decimal(random.nextDouble() * 6)
                     : decimal(0.25 + random.nextDouble() * 23.75);
             TicketEntrada t = Tickets.nuevo(
-                    String.format("TK-%04d", desdeCodigo + i),
                     placa,
                     ahora.minusMinutes(random.nextInt(72 * 60)).toString(),
                     horas,
                     abierto ? "ABIERTO" : "CERRADO",
-                    tipos.get(random.nextInt(tipos.size())));
+                    tipo);
 
             if (random.nextInt(100) < porcentajeErrores) {
                 estropear(t);
@@ -77,14 +84,28 @@ public class GeneradorAleatorio implements FuenteTickets {
         return lista;
     }
 
-    /** Daña un ticket de 5 maneras distintas: cada una prueba una barrera del servidor. */
+    /** Daña un ticket de 7 maneras distintas: cada una prueba una barrera del servidor. */
     private void estropear(TicketEntrada t) {
-        switch (random.nextInt(5)) {
-            case 0 -> t.setPlaca(t.getPlaca().toLowerCase());          // 400 formato de placa
+        Long conPlaca = tipos.stream().filter(id -> !tiposSinPlaca.contains(id)).findFirst().orElse(1L);
+        Long sinPlaca = tiposSinPlaca.stream().findFirst().orElse(5L);
+        switch (random.nextInt(7)) {
+            case 0 -> {                                                // 400 formato de placa
+                t.setTipoVehiculoId(conPlaca);
+                t.setPlaca("abc-" + String.format("%04d", random.nextInt(10000)));
+            }
             case 1 -> t.setHoras(new BigDecimal("30.00"));             // 400 horas fuera de rango
             case 2 -> t.setEstado("PERDIDO");                          // 400 estado inexistente
             case 3 -> t.setTipoVehiculoId(999L);                       // 404 tipo de vehículo
+            case 4 -> {                                                // 400 auto sin placa
+                t.setTipoVehiculoId(conPlaca);
+                t.setPlaca(null);
+            }
+            case 5 -> {                                                // 400 bicicleta con placa
+                t.setTipoVehiculoId(sinPlaca);
+                t.setPlaca("PZZ-0001");
+            }
             default -> {                                               // 409 regla de negocio
+                t.setTipoVehiculoId(conPlaca);
                 t.setPlaca("PBA-1234");                                // ya tiene un ticket ABIERTO en la semilla
                 t.setEstado("ABIERTO");
             }

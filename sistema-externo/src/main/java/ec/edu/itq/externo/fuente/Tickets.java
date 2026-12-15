@@ -10,11 +10,11 @@ final class Tickets {
     private Tickets() {
     }
 
-    static TicketEntrada nuevo(String codigo, String placa, String fechaIngreso, BigDecimal horas,
+    /** Sin código: lo asigna el servidor. placa null = vehículo sin placa (bicicleta). */
+    static TicketEntrada nuevo(String placa, String fechaIngreso, BigDecimal horas,
                                String estado, Long tipoVehiculoId) {
         TicketEntrada t = new TicketEntrada();
-        t.setCodigo(codigo);
-        t.setPlaca(placa);
+        t.setPlaca(placa == null || placa.isBlank() ? null : placa);
         t.setFechaIngreso(fechaIngreso);
         t.setHoras(horas);
         t.setEstado(estado);

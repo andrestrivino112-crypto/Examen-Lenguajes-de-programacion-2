@@ -19,8 +19,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * SISTEMA EXTERNO · envía tickets en lote al parqueadero por SOAP (operación registrarTicketsMasivo).
@@ -29,7 +31,7 @@ import java.util.Map;
  *   java -jar target/cliente-soap-tickets.jar --generar 500
  *   java -jar target/cliente-soap-tickets.jar --generar 300 --errores 10 --lote 50
  *   java -jar target/cliente-soap-tickets.jar --csv datos/ejemplo-tickets.csv
- *   java -jar target/cliente-soap-tickets.jar --consultar TK-2000
+ *   java -jar target/cliente-soap-tickets.jar --consultar TK-000010
  */
 public final class ClienteCargaMasiva {
 
@@ -80,6 +82,9 @@ public final class ClienteCargaMasiva {
 
     private static int cargar(EnviadorSoap enviador, FuenteTickets fuente, int tamLote, String reporte, boolean detalle)
             throws Exception {
+        if (tamLote < 1 || tamLote > 1000) {
+            throw new IllegalArgumentException("--lote debe estar entre 1 y 1000 (el servidor acepta máximo 1000 por petición).");
+        }
         List<TicketEntrada> tickets = fuente.leer();
         int totalLotes = (tickets.size() + tamLote - 1) / tamLote;
         System.out.printf("Fuente: %s%nTickets a enviar: %d en %d lote(s) de hasta %d%n%n",
@@ -115,13 +120,18 @@ public final class ClienteCargaMasiva {
         int rechazados = todos.size() - registrados;
         System.out.printf("%n%s══ RESUMEN ══%s  enviados %d · %sregistrados %d%s · %srechazados %d%s · %.1f s%n",
                 NARANJA, FIN, todos.size(), VERDE, registrados, FIN, ROJO, rechazados, FIN, total / 1000.0);
+        List<String> codigos = todos.stream().filter(ResultadoItem::isRegistrado).map(ResultadoItem::getCodigo).toList();
+        if (!codigos.isEmpty()) {
+            System.out.printf("Códigos asignados por el servidor: %s%s%s … %s%s%s (búsquelos en el tablero)%n",
+                    VERDE, codigos.get(0), FIN, VERDE, codigos.get(codigos.size() - 1), FIN);
+        }
 
         List<ResultadoItem> errores = todos.stream().filter(i -> !i.isRegistrado()).toList();
         if (!errores.isEmpty()) {
             int mostrar = detalle ? errores.size() : Math.min(15, errores.size());
             System.out.println("\nRechazados" + (mostrar < errores.size() ? " (primeros " + mostrar + "; use --detalle para ver todos)" : "") + ":");
             for (ResultadoItem e : errores.subList(0, mostrar)) {
-                System.out.printf("  #%-5d %-8s %-9s %s%n", e.getIndice(), nulo(e.getCodigo()), nulo(e.getPlaca()), e.getError());
+                System.out.printf("  #%-5d %-9s %s%n", e.getIndice(), nulo(e.getPlaca()), e.getError());
             }
         }
         if (reporte != null) {
@@ -137,7 +147,8 @@ public final class ClienteCargaMasiva {
         System.out.println("\nconsultarTicketPorCodigo(" + codigo + ")");
         try {
             Ticket t = enviador.consultar(codigo);
-            System.out.printf("  %s%s%s  placa %s · %s · %s · %s h · $%s%n", VERDE, t.getCodigo(), FIN, t.getPlaca(),
+            System.out.printf("  %s%s%s  placa %s · %s · %s · %s h · $%s%n", VERDE, t.getCodigo(), FIN,
+                    t.getPlaca() == null ? "(sin placa)" : t.getPlaca(),
                     t.getTipoVehiculo(), t.getEstado(), t.getHoras(), t.getValorPagar());
         } catch (TicketNoEncontradoFault f) {
             System.out.println("  " + ROJO + "SOAP Fault: " + f.getFaultInfo().getMensaje() + FIN);
@@ -150,10 +161,18 @@ public final class ClienteCargaMasiva {
         if (op.containsKey("csv")) {
             return new LectorCsv(Path.of(op.get("csv")));
         }
-        List<Long> tipos = Arrays.stream(op.getOrDefault("tipos", "1,2,3,4,5").split(","))
-                .map(String::strip).map(Long::valueOf).toList();
-        return new GeneradorAleatorio(entero(op, "generar", 100), entero(op, "desde-codigo", 2000),
-                entero(op, "errores", 0), tipos, Long.parseLong(op.getOrDefault("semilla", String.valueOf(System.nanoTime()))));
+        List<Long> tipos = ids(op.getOrDefault("tipos", "1,2,3,4,5"), "tipos");
+        Set<Long> sinPlaca = new HashSet<>(ids(op.getOrDefault("sin-placa", "5"), "sin-placa"));
+        return new GeneradorAleatorio(entero(op, "generar", 100), entero(op, "errores", 0), tipos, sinPlaca,
+                Long.parseLong(op.getOrDefault("semilla", String.valueOf(System.nanoTime()))));
+    }
+
+    private static List<Long> ids(String texto, String opcion) {
+        try {
+            return Arrays.stream(texto.split(",")).map(String::strip).map(Long::valueOf).toList();
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("--" + opcion + " debe ser una lista de ids, por ejemplo 1,2,3.");
+        }
     }
 
     private static void escribirReporte(Path archivo, List<ResultadoItem> items) throws Exception {
@@ -225,10 +244,10 @@ public final class ClienteCargaMasiva {
                 Uso: java -jar target/cliente-soap-tickets.jar [opciones]
 
                 Qué enviar (una de las dos):
-                  --generar N          genera N tickets aleatorios
-                    --desde-codigo C   primer código (por defecto 2000 → TK-2000)
+                  --generar N          genera N tickets aleatorios (el servidor les asigna el código)
                     --errores P        porcentaje de tickets inválidos a propósito (0-100, por defecto 0)
                     --tipos 1,2,3      ids de tipo_vehiculo a usar (por defecto 1,2,3,4,5)
+                    --sin-placa 5      ids de los tipos que no llevan placa (por defecto 5 = Bicicleta)
                     --semilla S        misma semilla = mismos datos
                   --csv archivo.csv    lee los tickets de un CSV (ver datos/ejemplo-tickets.csv)
 
@@ -241,7 +260,7 @@ public final class ClienteCargaMasiva {
                   --detalle            muestra todos los rechazados (no solo 15)
 
                 Consulta:
-                  --consultar TK-0001  llama a consultarTicketPorCodigo
+                  --consultar TK-000001  llama a consultarTicketPorCodigo (también acepta solo el número)
                 """);
     }
 }
